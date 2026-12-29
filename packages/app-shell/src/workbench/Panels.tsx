@@ -19,7 +19,7 @@ type LaneProps = {
   chat: Chat
   lane: LaneSettings
   prefix: string
-  update: (patch: Partial<LaneSettings>) => void
+  update: (patch: Partial<LaneSettings>, pickedLevel?: string) => void
 }
 function LanePanel({
   chat,
@@ -148,7 +148,7 @@ export function Inspector({ chat, close }: { chat: Chat; close?: () => void }) {
         chat={chat}
         lane={laneOf(current)}
         prefix=""
-        update={(patch) => chat.configure(0, patch)}
+        update={(patch, level) => chat.configure(0, patch, level)}
         modelPicker={false}
       />
       <label className="field">
@@ -240,7 +240,7 @@ export function Collaboration({ chat }: { chat: Chat }) {
           <LanePanel
             lane={lane}
             prefix={'通道 ' + (i + 1) + ' '}
-            update={(patch) => chat.configure(i, patch)}
+            update={(patch, level) => chat.configure(i, patch, level)}
             chat={chat}
           />
         </div>
@@ -250,7 +250,7 @@ export function Collaboration({ chat }: { chat: Chat }) {
         <LanePanel
           lane={chat.current.judge ?? laneOf(chat.current)}
           prefix="裁判"
-          update={(patch) => chat.configure('judge', patch)}
+          update={(patch, level) => chat.configure('judge', patch, level)}
           chat={chat}
         />
       </div>
@@ -394,7 +394,7 @@ function PipelineEditor({ chat, pipeline }: { chat: Chat; pipeline: PipelineTemp
             <LanePanel
               lane={laneOf(node)}
               prefix={'步骤 ' + (i + 1) + ' '}
-              update={(values) => chat.configure(i, values)}
+              update={(values, level) => chat.configure(i, values, level)}
               chat={chat}
             />
           </section>

@@ -125,7 +125,8 @@ export function CodeFrame({
   const [LanguageIcon, label] = languageInfo(language)
   const sourceId = useId()
   const frame = useRef<HTMLDivElement>(null)
-  const [feedback, setFeedback] = useState<{ source: string; text: string }>()
+  const [feedback, setFeedback] = useState<{ source: string; text: string; id: number }>()
+  const copyId = useRef(0)
   const message = feedback?.source === code ? feedback.text : ''
   const [numbers, setNumbers] = useState(false)
   const [wrap, setWrap] = useState(false)
@@ -175,11 +176,12 @@ export function CodeFrame({
     return () => clearTimeout(timer)
   }, [feedback])
   async function copyCode() {
+    const id = ++copyId.current
     try {
       await (copy ? copy(code) : navigator.clipboard.writeText(code))
-      setFeedback({ source: code, text: '已复制' })
+      if (copyId.current === id) setFeedback({ source: code, text: '已复制', id })
     } catch {
-      setFeedback({ source: code, text: '复制失败' })
+      if (copyId.current === id) setFeedback({ source: code, text: '复制失败', id })
     }
   }
   return (
@@ -242,7 +244,11 @@ export function CodeFrame({
             data-feedback={message === '已复制' ? 'success' : message ? 'error' : undefined}
             onClick={() => void copyCode()}
           >
-            {message === '已复制' ? <Check size={14} /> : <Copy size={14} />}
+            {message === '已复制' ? (
+              <Check key={feedback?.id} aria-hidden size={14} />
+            ) : (
+              <Copy aria-hidden size={14} />
+            )}
             <span aria-live="polite" aria-atomic="true">
               {message || '复制代码'}
             </span>

@@ -167,6 +167,7 @@ for (const { entries, data, ...info } of files) {
   }
   artifacts.push({
     ...info,
+    signed,
     ...(downloadBase === './' ? {} : { downloadUrl: downloadBase + info.file }),
     bytes: bytes.length,
     sizeMB: (bytes.length / 1048576).toFixed(2),

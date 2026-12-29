@@ -1,7 +1,13 @@
 import { lazy, memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ChevronRight, Grid2X2, List, RefreshCw, SlidersHorizontal, X } from 'lucide-react'
 import { catalogGroups, safeGroup } from '@astelume/core-sdk'
-import { OpticalButton, OpticalCheckbox, SegmentedPill, Skeleton } from '@astelume/ui-kit'
+import {
+  bindOpticalEffects,
+  OpticalButton,
+  OpticalCheckbox,
+  SegmentedPill,
+  Skeleton,
+} from '@astelume/ui-kit'
 import {
   contextSize,
   CopyButton,
@@ -88,6 +94,7 @@ function subscribeLayout(changed: () => void) {
   return () => media?.removeEventListener?.('change', changed)
 }
 export function ModelPlaza() {
+  useEffect(() => bindOpticalEffects(document), [])
   const { gateway } = useShell()
   const scope = gateway.catalog.source === 'demo' ? 'demo' : gateway.historyScope
   const storageKey = 'astelume.plaza.filters.v1.' + encodeURIComponent(scope)
@@ -445,7 +452,7 @@ function Plaza({ storageKey }: { storageKey: string }) {
               {rows.map(({ row, hidden }) => (
                 <article
                   key={row.model.id}
-                  className={hidden ? undefined : 'model-card panel padded'}
+                  className={hidden ? undefined : 'model-card panel padded opt-spotlight'}
                   aria-label={row.model.id}
                   hidden={hidden}
                 >

@@ -172,6 +172,70 @@
 .settings-gateway .mono {
   overflow-wrap: anywhere;
 }
+.theme-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.theme-list button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  min-height: 44px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.theme-list button[aria-pressed='true'] {
+  border-color: var(--action);
+  background: var(--tint);
+  color: var(--tint-ink);
+}
+.theme-list button i {
+  display: block;
+  width: 100%;
+  height: 42px;
+  border-radius: 9px;
+  border: 1px solid var(--opt-border);
+  background:
+    radial-gradient(circle at 20% 35%, var(--palette-accent) 0 4px, transparent 5px),
+    linear-gradient(
+      110deg,
+      var(--opt-canvas) 0 38%,
+      var(--opt-ceramic) 38% 76%,
+      var(--palette-tint) 76%
+    );
+}
+.theme-list svg {
+  margin-left: auto;
+}
+.settings-rows #setting-transparency {
+  flex-wrap: wrap;
+}
+.fine-tune {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 13px;
+}
+.fine-tune .opt-slider {
+  flex: 1;
+}
+@media (max-width: 767px) {
+  .theme-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .appearance .accent-list button,
+  .appearance .segmented button {
+    min-height: 44px;
+  }
+}
 .preference-row {
   display: flex;
   align-items: center;

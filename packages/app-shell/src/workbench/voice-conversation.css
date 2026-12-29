@@ -1,0 +1,118 @@
+.voice-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  line-height: 1.55;
+}
+.voice-room small {
+  color: var(--muted);
+}
+.voice-meter {
+  display: grid;
+  text-align: center;
+  gap: 10px;
+  padding: 18px 10px;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, var(--opt-aurora-ice) 13%, transparent),
+      transparent 74%
+    ),
+    linear-gradient(142deg, var(--panel), var(--tint));
+  border: 1px solid var(--line);
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-2);
+  transition:
+    border-color 190ms,
+    box-shadow 240ms;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 20px;
+  color: var(--tint-ink);
+}
+.voice-meter[data-phase='speaking'] {
+  border-color: var(--action);
+  box-shadow:
+    var(--opt-glass-lines),
+    0 6px 30px -12px color-mix(in srgb, var(--action) 38%, transparent);
+}
+.voice-meter [role='meter'] {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.voice-meter i {
+  display: block;
+  width: 4px;
+  max-width: 2%;
+  background: linear-gradient(
+    to top,
+    var(--action),
+    color-mix(in srgb, var(--opt-aurora-iris) 42%, var(--action)),
+    var(--action)
+  );
+  border-radius: 4px;
+  opacity: 0.26;
+  transition:
+    transform 110ms var(--opt-spring-gentle),
+    opacity 120ms;
+}
+.voice-meter i[data-on='true'] {
+  opacity: 1;
+  box-shadow: 0 0 7px color-mix(in srgb, var(--action) 30%, transparent);
+}
+.voice-room .opt-button,
+.voice-room .input {
+  min-height: 44px;
+}
+.voice-room form .input {
+  flex: 1;
+  min-width: 0;
+}
+.voice-hold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  background: var(--action);
+  color: var(--opt-action-ink);
+  border: 1px solid transparent;
+  border-radius: var(--pill);
+}
+.voice-hold[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--tint-ink);
+  border-color: var(--action);
+}
+.voice-tracks {
+  display: grid;
+  gap: 12px;
+  max-height: 34dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.voice-tracks:empty {
+  display: none;
+}
+.voice-tracks p {
+  white-space: pre-wrap;
+  padding: 10px 14px;
+  margin: 4px 0 6px;
+  background: var(--tint);
+  box-shadow: var(--opt-glass-lines);
+  border-radius: 12px;
+}
+.voice-tracks p + p {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.voice-tracks strong {
+  display: block;
+  color: var(--tint-ink);
+  font-size: 12px;
+}

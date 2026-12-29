@@ -64,7 +64,7 @@ test.describe('unprivileged commands', () => {
     const report = page.locator('.system-report')
     await expect(report).toContainText(/1 个模型 · 3 个分组 · \d+ ms/)
     await expect(report).toContainText(/已连接 · \d+ ms/)
-    await expect(report).toContainText('v0.5.0')
+    await expect(report).toContainText('v0.6.0')
     await expect(report).toContainText('IndexedDB')
     await expect(report).toContainText('localStorage')
     await expect(report).toContainText('https://workbench.test')
@@ -103,7 +103,7 @@ test('the registered PWA responds with its version and a confirmed refresh prese
   await navigate(page, 'settings')
   await page.getByRole('tab', { name: '诊断与维护' }).click()
   await button(page, '一键系统健康自检').click()
-  await expect(page.locator('.system-report')).toContainText('已注册 · v0.5.0')
+  await expect(page.locator('.system-report')).toContainText('已注册 · v0.6.0')
   expect(requests.sort()).toEqual(['/api/pricing', '/api/status'])
   await page.evaluate(() => {
     for (const key of ['astelume.catalog.v1', 'astelume.catalog.v2', 'fixture.preserve'])

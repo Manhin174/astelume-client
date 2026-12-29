@@ -1,0 +1,105 @@
+.opt-pulse {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-motion='full'], [data-motion='soft']) .opt-pulse::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: inherit;
+    animation: opt-heartbeat 2.45s ease-out infinite;
+  }
+  [data-motion='soft'] .opt-pulse::after {
+    animation-duration: 4.5s;
+  }
+}
+@keyframes opt-heartbeat {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.5);
+  }
+}
+
+.opt-spotlight {
+  position: relative;
+  isolation: isolate;
+}
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is([data-motion='full'], [data-motion='soft']) .opt-spotlight {
+    transition:
+      transform 340ms var(--opt-spring-gentle),
+      box-shadow 200ms,
+      border-color 190ms;
+  }
+  .opt-spotlight[data-lit] {
+    box-shadow: var(--opt-glass-lines), var(--opt-shadow-2);
+    border-color: color-mix(in srgb, var(--action) 28%, var(--line));
+  }
+  [data-motion='full'] .opt-spotlight[data-lit] {
+    transform: perspective(960px) translateY(-2px) rotateX(var(--opt-rx, 0deg))
+      rotateY(var(--opt-ry, 0deg));
+    transition-duration: 155ms, 190ms, 190ms;
+  }
+  /* Narrow windows also have mice. Keep the 44px hit areas flat and tilt the light instead. */
+  @media (max-width: 767px) {
+    [data-motion='full'] .opt-spotlight[data-lit] {
+      transform: translateY(-2px);
+    }
+    [data-motion='full'] .opt-spotlight::before {
+      inset: 1px;
+      transform: rotateX(var(--opt-rx, 0deg)) rotateY(var(--opt-ry, 0deg));
+      transition:
+        opacity 225ms ease-out,
+        transform 155ms var(--opt-spring-gentle);
+    }
+  }
+  .opt-spotlight::before,
+  .opt-spotlight::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 225ms ease-out;
+  }
+  .opt-spotlight::before {
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(
+      265px circle at var(--opt-mx) var(--opt-my),
+      color-mix(in srgb, var(--action) 6%, transparent),
+      transparent
+    );
+  }
+  .opt-spotlight::after {
+    inset: 0;
+    padding: 1.5px;
+    background: radial-gradient(
+      185px circle at var(--opt-mx) var(--opt-my),
+      var(--opt-aurora-ice),
+      color-mix(in srgb, var(--action) 65%, var(--opt-aurora-iris)) 38%,
+      transparent
+    );
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .opt-spotlight[data-lit]::before,
+  .opt-spotlight[data-lit]::after {
+    opacity: 1;
+  }
+  @supports not ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+    .opt-spotlight::after {
+      display: none;
+    }
+  }
+}

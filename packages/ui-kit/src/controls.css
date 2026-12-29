@@ -24,9 +24,14 @@
   padding: 6px 11px;
   color: var(--text);
   appearance: none;
+  box-shadow: inset 0 1px 2px var(--opt-glass-edge);
+  transition:
+    border-color 160ms,
+    background-color 160ms,
+    transform 200ms var(--opt-spring);
 }
 .opt-select:hover:not(:disabled) {
-  border-color: var(--line);
+  border-color: color-mix(in srgb, var(--action) 42%, var(--line));
 }
 .opt-select[aria-expanded='true'],
 .opt-select:focus-visible {
@@ -44,10 +49,13 @@
 .opt-chevron {
   color: var(--muted);
   pointer-events: none;
-  transition: transform 0.15s;
+  transition:
+    transform 240ms var(--opt-spring-snappy),
+    color 150ms;
 }
 .opt-select[aria-expanded='true'] .opt-chevron {
   transform: rotate(180deg);
+  color: var(--action);
 }
 .opt-select small,
 .opt-badge {
@@ -64,17 +72,25 @@
 }
 .opt-menu {
   padding: 5px;
-  background: var(--panel);
+  background: var(--opt-floating);
   border: 1px solid var(--line);
   border-radius: 15px;
-  box-shadow:
-    0 14px 38px rgb(13 28 56 / 0.16),
-    0 1px 5px rgb(13 28 56 / 0.06);
+  backdrop-filter: var(--opt-blur);
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-3);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   color: var(--text);
-  animation: opt-appear 170ms var(--opt-spring);
+  transform-origin: center top;
+  --opt-from: scale(0.98, 0.94);
+  animation: opt-appear 210ms var(--opt-spring-snappy);
+}
+.opt-menu[data-side='top'] {
+  transform-origin: center bottom;
+}
+[data-motion='soft'] .opt-menu {
+  --opt-from: scale(0.99);
+  animation-duration: 140ms;
 }
 .opt-menu [role='listbox'] {
   min-height: 0;
@@ -210,12 +226,28 @@
   background: var(--panel);
   border-radius: 5px;
   color: var(--opt-action-ink);
+  box-shadow: var(--opt-shadow-1);
+  transition:
+    background-color 155ms,
+    border-color 155ms,
+    box-shadow 210ms,
+    transform 250ms var(--opt-spring-bouncy);
+}
+.opt-check:enabled:hover .opt-box,
+.opt-radio:enabled:hover .opt-dot {
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 14%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion='full'] :is(.opt-check, .opt-radio):enabled:active :is(.opt-box, .opt-dot) {
+    transform: scale(0.85);
+  }
 }
 .opt-check .opt-box svg {
   transform: scale(0.5);
   opacity: 0;
   transition:
-    transform 0.16s,
+    transform 290ms var(--opt-spring-bouncy),
     opacity 0.16s;
   stroke-width: 2.6;
 }
@@ -233,7 +265,7 @@
   border-radius: 50%;
   background: var(--action);
   transform: scale(0);
-  transition: transform 0.16s;
+  transition: transform 300ms var(--opt-spring-bouncy);
 }
 .opt-radio[aria-checked='true'] .opt-dot {
   border-color: var(--action);
@@ -263,7 +295,12 @@
   height: 5px;
   border-radius: 8px;
   width: 100%;
-  background: linear-gradient(to right, var(--action) var(--opt-fill), var(--line) var(--opt-fill));
+  background: linear-gradient(
+    to right,
+    var(--action) var(--opt-fill),
+    color-mix(in srgb, var(--muted) 55%, var(--line)) var(--opt-fill)
+  );
+  box-shadow: inset 0 1px var(--opt-glass-edge);
 }
 .opt-thumb,
 .opt-track i {
@@ -274,22 +311,56 @@
   border-radius: 50%;
 }
 .opt-track i {
-  width: 3px;
-  height: 3px;
+  width: 5px;
+  height: 5px;
   background: var(--panel);
+  box-shadow: 0 0 0 1px var(--muted);
+  transition:
+    box-shadow 220ms var(--opt-spring),
+    background-color 160ms;
+}
+.opt-track i[data-active='true'] {
+  background: var(--action);
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--action) 16%, transparent);
+  animation: opt-detent 340ms var(--opt-spring-snappy);
+}
+@keyframes opt-detent {
+  from {
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  62% {
+    transform: translate(-50%, -50%) scale(1.4);
+  }
 }
 .opt-thumb {
   width: 16px;
   height: 16px;
+  transform-origin: var(--opt-fill) center;
   background: var(--panel);
   border: 2px solid var(--action);
-  box-shadow: 0 1px 5px rgb(20 34 56 / 0.18);
+  box-shadow:
+    0 1px 5px rgb(20 34 56 / 0.18),
+    inset 0 1px var(--opt-glass-rim);
+  transition:
+    transform 220ms var(--opt-spring-bouncy),
+    box-shadow 150ms;
 }
-.opt-thumb > span {
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .opt-slider[data-dragging] .opt-thumb {
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+}
+/* The value spans the track, with its own left/right edge aligned at each end. */
+.opt-slider-value {
   position: absolute;
-  bottom: 21px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 16px;
+  left: var(--opt-fill);
+  transform: translateX(calc(-1 * var(--opt-fill)));
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border-radius: 6px;
   opacity: 0;
   pointer-events: none;
@@ -299,7 +370,8 @@
   font: 11px var(--mono);
   transition: opacity 0.16s;
 }
-.opt-slider[aria-disabled='false']:is(:hover, :focus-visible, :active) .opt-thumb > span {
+.opt-slider[aria-disabled='false']:is(:hover, :focus-visible, :active, [data-dragging])
+  .opt-slider-value {
   opacity: 1;
 }
 .opt-slider[aria-disabled='false']:is(:hover, :focus-visible, :active) .opt-thumb {
@@ -319,19 +391,61 @@
 }
 .opt-toast {
   --signal: var(--action);
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
   border-radius: 14px;
-  background: var(--panel);
+  background: var(--opt-floating);
+  backdrop-filter: var(--opt-blur);
   color: var(--text);
   padding: 7px 9px 7px 14px;
   border: 1px solid var(--line);
   border-inline-start: 4px solid var(--signal);
-  box-shadow: 0 5px 24px rgb(14 29 53 / 0.16);
+  box-shadow: var(--opt-glass-shadow);
   display: flex;
   align-items: center;
   gap: 9px;
   overflow-wrap: anywhere;
   pointer-events: auto;
-  animation: opt-appear 0.16s ease-out;
+  animation: opt-toast-in 300ms var(--opt-spring-snappy);
+}
+.opt-toast-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left;
+  background: linear-gradient(
+    90deg,
+    var(--signal),
+    color-mix(in srgb, var(--signal), var(--opt-aurora-ice) 38%)
+  );
+  animation: opt-countdown linear forwards;
+}
+.opt-toast[data-paused='true'] .opt-toast-progress {
+  animation-play-state: paused;
+}
+[data-motion='minimal'] .opt-toast-progress {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opt-toast-progress {
+    display: none;
+  }
+}
+@keyframes opt-countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes opt-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.965);
+  }
+}
+[data-motion='soft'] .opt-toast {
+  animation: opt-fade 150ms ease-out;
 }
 .opt-toast[data-tone='positive'] {
   --signal: var(--success);
@@ -356,6 +470,17 @@
   font-weight: 600;
   color: var(--action);
   border-radius: 8px;
+  transition:
+    transform 240ms var(--opt-spring-bouncy),
+    background-color 170ms;
+}
+.opt-toast button:focus-visible {
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .opt-toast button:enabled:active {
+    transform: scale(0.93);
+  }
 }
 .opt-toast button:last-child,
 .opt-toast small {
@@ -368,8 +493,22 @@
   display: block;
   max-width: 100%;
   border-radius: 8px;
-  background: linear-gradient(105deg, var(--inset) 25%, var(--panel) 48%, var(--inset) 70%);
-  animation: opt-shimmer 1.6s ease-in-out infinite alternate;
+  background: var(--inset);
+  position: relative;
+  overflow: hidden;
+}
+.opt-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(110deg, transparent 26%, var(--opt-glass-rim) 49%, transparent 72%);
+  animation: opt-shimmer 1.65s ease-in-out infinite;
+}
+[data-motion='soft'] .opt-skeleton::after {
+  opacity: 0.55;
+  animation-duration: 3s;
 }
 .opt-provider {
   flex: none;
@@ -378,17 +517,15 @@ html[data-theme='dark'] .opt-provider {
   filter: brightness(1.5) saturate(0.84);
 }
 @keyframes opt-shimmer {
-  from {
-    opacity: 0.56;
-  }
-  to {
-    opacity: 1;
+  72%,
+  100% {
+    transform: translate3d(100%, 0, 0);
   }
 }
 @keyframes opt-appear {
   from {
     opacity: 0;
-    transform: scale(0.975);
+    transform: var(--opt-from, scale(0.975));
   }
   to {
     opacity: 1;

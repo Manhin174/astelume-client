@@ -128,6 +128,10 @@
     box-shadow: var(--opt-glass-shadow);
     overscroll-behavior: contain;
   }
+  [data-motion='full'] :is(.opt-dialog.dialog-modal:has(.model-studio), .quick-group:popover-open) {
+    --opt-from: translate3d(0, 32px, 0);
+    animation-timing-function: var(--opt-spring-gentle);
+  }
   .quick-group:popover-open {
     max-height: 70dvh !important;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
@@ -170,7 +174,7 @@
   }
 }
 .quick-group:popover-open {
-  animation: opt-appear 170ms var(--opt-spring);
+  animation: opt-appear 220ms var(--opt-spring-snappy);
 }
 
 .canvas-timeline {

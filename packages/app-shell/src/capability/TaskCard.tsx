@@ -290,7 +290,7 @@ export function TaskCard({
   return (
     <article
       ref={card}
-      className={'studio-task stack' + (art ? ' art-card' : '')}
+      className={'studio-task stack opt-spotlight' + (art ? ' art-card' : '')}
       id={'task-' + task.id}
       tabIndex={-1}
       aria-label={types[task.spec.kind] + '任务'}

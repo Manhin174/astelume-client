@@ -40,12 +40,12 @@ export function ModalDrawer({
     if (dialog.showModal) dialog.showModal()
     else dialog.setAttribute('open', '')
     const focus = dialog.querySelector<HTMLElement>('[data-autofocus]')
-    if (focus) focus.focus()
-    else dialog.querySelector('button')?.focus()
+    if (focus) focus.focus({ preventScroll: true })
+    else dialog.querySelector('button')?.focus({ preventScroll: true })
     return () => {
       window.clearTimeout(timer.current)
       dialog.close?.()
-      if (previous instanceof HTMLElement) previous.focus()
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
   }, [])
   return createPortal(

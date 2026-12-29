@@ -134,12 +134,16 @@ export function useHistory(scope: ConversationScope, blank: () => Conversation, 
     const epoch = ++generation.current
     // The recency index predates pins and folders. Bring forward bookmarked
     // summaries in bounded pages, without fetching any of their messages.
-    async function loadBookmarks(cursor: HistoryCursor | null) {
+    async function loadBookmarks(cursor: HistoryCursor | null, first: ConversationSummary[]) {
+      const summaries = [...first]
       let next = cursor
       while (next && generation.current === epoch) {
         const page = await db.listConversationSummaries(scope, next, 100)
         if (generation.current !== epoch) return
-        const marked = page.items.filter((row) => row.pinned || row.starred || row.projectId)
+        summaries.push(...page.items)
+        const marked = page.items.filter(
+          (row) => row.pinned || row.starred || row.projectId || row.parentId,
+        )
         if (marked.length)
           setHistory((old) => {
             const ids = new Set(old.map((row) => row.id))
@@ -147,6 +151,14 @@ export function useHistory(scope: ConversationScope, blank: () => Conversation, 
           })
         next = page.nextCursor
       }
+      if (generation.current !== epoch) return
+      const roots = new Set(summaries.flatMap((r) => [r.parentId, r.branchRootId]))
+      setHistory((old) => {
+        const known = new Set(old.map((row) => row.id))
+        return [...old, ...summaries.filter((r) => roots.has(r.id) && !known.has(r.id))].sort(
+          byRecent,
+        )
+      })
     }
     blocked.current.clear()
     unread.current.clear()
@@ -184,7 +196,7 @@ export function useHistory(scope: ConversationScope, blank: () => Conversation, 
         setHistory(page.items.sort(byRecent))
         setCursor(page.nextCursor)
         if (page.nextCursor)
-          void loadBookmarks(page.nextCursor).catch(() => {
+          void loadBookmarks(page.nextCursor, page.items).catch(() => {
             if (epoch === generation.current) notify('部分早期标记会话尚未载入，可以手动载入更多')
           })
       } catch {

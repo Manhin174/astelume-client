@@ -17,7 +17,7 @@ export function clean(v: string, max: number) {
       '[已隐藏凭据]',
     )
     .replace(
-      /(["']?(?:authorization|[\w-]{0,48}(?:token|password|secret|private[_-]?key|api[_-]?key|credential)|xboard|落地密码|管理令牌|口令|密钥)["']?\s*[:=：]\s*)[^\r\n,}]+/gi,
+      /(["']?(?:cookie|set-cookie|authorization|[\w-]{0,48}(?:token|password|secret|private[_-]?key|api[_-]?key|credential)|xboard|落地密码|管理令牌|口令|密钥)["']?\s*[:=：]\s*)[^\r\n,}]+/gi,
       '$1[已隐藏凭据]',
     )
     .replace(/\b(?!https?:\/\/)[a-z][a-z0-9+.-]{1,31}:\/\/[^\s]+/gi, '[已隐藏代理链接]')

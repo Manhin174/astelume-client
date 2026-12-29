@@ -35,7 +35,7 @@ export function OpticalTooltip() {
       pending = target
       timer = window.setTimeout(() => {
         timer = undefined
-        if (target.isConnected) setAnchor(target)
+        if (target.isConnected && target.dataset.tooltip?.trim()) setAnchor(target)
       }, 220)
     }
     function leave(e: MouseEvent | FocusEvent) {
@@ -101,9 +101,10 @@ export function OpticalTooltip() {
       ),
     })
     const observer = new MutationObserver(() => {
-      if (!anchor.isConnected) setAnchor(null)
+      if (!anchor.isConnected || !anchor.dataset.tooltip?.trim()) setAnchor(null)
     })
     observer.observe(document.body, { childList: true, subtree: true })
+    observer.observe(anchor, { attributes: true, attributeFilter: ['data-tooltip'] })
     return () => {
       observer.disconnect()
       if (before) anchor.setAttribute('aria-describedby', before)

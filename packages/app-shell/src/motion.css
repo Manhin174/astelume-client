@@ -63,13 +63,11 @@
     transform: scale(1.04);
   }
 }
-.starter-grid button,
-.model-card {
+.starter-grid button {
   position: relative;
   transition: transform 180ms var(--opt-spring);
 }
-.starter-grid button::after,
-.model-card::after {
+.starter-grid button::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -82,14 +80,12 @@
   transition: opacity 180ms ease-out;
 }
 @media (hover: hover) {
-  .starter-grid button:hover::after,
-  .model-card:hover::after {
+  .starter-grid button:hover::after {
     opacity: 1;
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='minimal']) .starter-grid button:hover:not(:active),
-  html:not([data-motion='minimal']) .model-card:hover {
+  html[data-motion='full'] .starter-grid button:hover:not(:active) {
     transform: translateY(-2px);
   }
 }

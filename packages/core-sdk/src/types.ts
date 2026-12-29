@@ -209,7 +209,15 @@ export interface Passage {
   start: number
   end: number
 }
+export interface StageUsage {
+  model: string
+  usage: TokenUsage
+  usageEstimated: boolean
+  cost?: CostEstimate
+}
 export interface Reply {
+  /** Earlier calls in a multi-agent turn. Never store their drafts or prompts. */
+  priorStages?: StageUsage[]
   passages?: Passage[]
   cost?: CostEstimate
   failure?: FailureKind
@@ -230,6 +238,10 @@ export interface Reply {
 }
 export interface ChatMessage extends Reply {
   id: string
+  /** Edges use stable message ids. Each conversation is an independently editable path. */
+  parentId?: string
+  branchId?: string
+  siblingBranchIds?: string[]
   role: 'system' | 'user' | 'assistant'
   attachments?: Attachment[]
   versions?: Reply[]
@@ -285,6 +297,7 @@ export interface ConversationSummary extends ConversationScope {
   starred?: boolean
   parentId?: string
   parentMessageId?: string
+  branchRootId?: string
   title: string
   updatedAt: string
   model: string
@@ -292,7 +305,7 @@ export interface ConversationSummary extends ConversationScope {
 }
 export interface ConversationMetadata extends ConversationSummary, LaneSettings {
   includeMemory?: boolean
-  schemaVersion: 2
+  schemaVersion: 2 | 3 | 4
   systemPrompt: string
   comparison?: LaneSettings
   extraLanes?: LaneSettings[]

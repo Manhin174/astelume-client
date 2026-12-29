@@ -108,6 +108,16 @@ export class ApiClient {
       headers.Authorization = 'Bearer ' + account.token
       headers['New-Api-User'] = account.userId
     }
+    const scoped = /astsync_[a-z0-9_-]{43}/i
+    if (
+      Object.values(headers).some((value) => /astsync_/i.test(value)) ||
+      scoped.test(path) ||
+      (typeof init.body === 'string' && scoped.test(init.body)) ||
+      (typeof FormData !== 'undefined' &&
+        init.body instanceof FormData &&
+        Array.from(init.body.values()).some((v) => scoped.test(typeof v === 'string' ? v : v.name)))
+    )
+      throw new Error('专用同步令牌不能用于推理或账户请求')
     const inference = purpose === 'gateway-inference' ? this.options.inferenceRoute : undefined
     const policy = networkPolicy(purpose, inference?.route, inference?.outboundId)
     try {
@@ -349,6 +359,7 @@ export class ApiClient {
     signal: AbortSignal,
     options: SpeechOptions = {},
   ) {
+    if (/astsync_[a-z0-9_-]{43}/i.test(input)) throw new Error('请先移除专用同步令牌')
     const { prepareSpeech, readSpeech } = await import('./audio')
     const { model, format, body, fallbacks } = prepareSpeech(input, options)
     return readSpeech(

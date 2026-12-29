@@ -9,7 +9,7 @@ use std::{
     sync::{LazyLock, Mutex},
 };
 
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 5;
 const DB_ERROR: &str = "无法读取或保存本地会话";
 const CONFLICT: &str = "revision_conflict";
 type DbResult<T> = Result<T, &'static str>;
@@ -52,6 +52,8 @@ struct Summary {
     parent_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     parent_message_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    branch_root_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pinned: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -168,6 +170,12 @@ pub struct Change {
 #[serde(rename_all = "camelCase")]
 struct Message {
     id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    parent_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    branch_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sibling_branch_ids: Option<Vec<String>>,
     role: String,
     #[serde(flatten)]
     reply: Reply,
@@ -236,7 +244,18 @@ struct Passage {
 }
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct StageUsage {
+    model: String,
+    usage: Usage,
+    usage_estimated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cost: Option<Cost>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Reply {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    prior_stages: Option<Vec<StageUsage>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     passages: Option<Vec<Passage>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -410,7 +429,7 @@ pub async fn astelume_kb_delete(
     state.kb_delete(&scope, &project, id)
 }
 static SECRETS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?i)\bsk-[\w.-]+|bearer\s+[^\s,;]+|\?[^\s#]*?(?:token|api_key|auth|key)=[^\s]+|(?:x-api-key|api[_-]?key|access[_-]?token|auth[_-]?token|password)["']?\s*[:=]\s*["']?[^"',\s}]+|access[_-]token"#)
+    Regex::new(r#"(?i)astsync_[a-z0-9_-]+|\bsk-[\w.-]+|bearer\s+[^\s,;]+|\?[^\s#]*?(?:token|api_key|auth|key)=[^\s]+|(?:x-api-key|api[_-]?key|access[_-]?token|auth[_-]?token|password)["']?\s*[:=]\s*["']?[^"',\s}]+|access[_-]token"#)
         .expect("constant pattern")
 });
 fn valid_id(id: &str) -> bool {
@@ -431,7 +450,7 @@ fn clean_payload<T: Serialize>(value: &T) -> DbResult<String> {
 }
 impl Metadata {
     fn valid(&self, id: &str, revision: i64) -> bool {
-        self.schema_version == 2
+        (2..=4).contains(&self.schema_version)
             && self.summary.revision == revision
             && self.summary.cursor.id == id
             && valid_id(id)
@@ -441,6 +460,7 @@ impl Metadata {
                 &self.summary.project_id,
                 &self.summary.parent_id,
                 &self.summary.parent_message_id,
+                &self.summary.branch_root_id,
                 &self.group,
             ]
             .into_iter()
@@ -461,19 +481,32 @@ impl Metadata {
                 .is_none_or(|g| !SECRETS.is_match(g))
     }
 }
+impl Cost {
+    fn valid(&self) -> bool {
+        self.total.is_finite()
+            && self.total >= 0.
+            && matches!(self.currency.as_str(), "CNY" | "USD")
+    }
+}
 impl Reply {
     fn valid(&self) -> bool {
-        self.passages.as_ref().is_none_or(|rows| {
+        self.prior_stages.as_ref().is_none_or(|rows| {
+            rows.len() <= 4
+                && rows
+                    .iter()
+                    .all(|s| !s.model.is_empty() && s.cost.as_ref().is_none_or(Cost::valid))
+        }) && self.passages.as_ref().is_none_or(|rows| {
             rows.len() <= 8
                 && rows
                     .iter()
                     .all(|p| valid_id(&p.project_id) && valid_id(&p.document_id) && p.end > p.start)
-        }) && self.cost.as_ref().is_none_or(|p| {
-            p.total.is_finite() && p.total >= 0. && matches!(p.currency.as_str(), "CNY" | "USD")
-        }) && self
-            .failure
-            .as_deref()
-            .is_none_or(|k| matches!(k, "limited" | "server" | "timeout"))
+        }) && self.cost.as_ref().is_none_or(Cost::valid)
+            && self.failure.as_deref().is_none_or(|k| {
+                matches!(
+                    k,
+                    "limited" | "server" | "timeout" | "quota" | "group" | "protocol" | "auth"
+                )
+            })
             && self.citations.as_ref().is_none_or(|list| {
                 list.len() <= 32
                     && list
@@ -536,6 +569,18 @@ impl Attachment {
 impl Message {
     fn valid(&self) -> bool {
         valid_id(&self.id)
+            && self
+                .parent_id
+                .as_deref()
+                .is_none_or(|p| valid_id(p) && p != self.id)
+            && self.branch_id.as_deref().is_none_or(valid_id)
+            && self.sibling_branch_ids.as_ref().is_none_or(|links| {
+                links.len() <= 256
+                    && links.iter().collect::<HashSet<_>>().len() == links.len()
+                    && links
+                        .iter()
+                        .all(|s| valid_id(s) && self.branch_id.as_ref() != Some(s))
+            })
             && matches!(self.role.as_str(), "user" | "system" | "assistant")
             && self.reply.valid()
             && self
@@ -624,6 +669,10 @@ fn migrate(db: &mut Connection) -> rusqlite::Result<()> {
         );
         CREATE INDEX jobs_state ON async_jobs(status,updated_at DESC,id);",
         )?;
+    }
+    // v5 stores optional branch edges inside existing JSON. Never reserialize
+    // old messages, quarantined rows, attachments or async jobs on upgrade.
+    if version < SCHEMA_VERSION {
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     }
     tx.commit()

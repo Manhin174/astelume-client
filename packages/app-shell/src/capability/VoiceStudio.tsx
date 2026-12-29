@@ -201,6 +201,14 @@ export function VoiceStudio({ initial }: { initial?: MediaChoice & { kind: Voice
   }
   return (
     <>
+      <OpticalButton
+        variant="tint"
+        disabled={busy || recording !== 'idle'}
+        onClick={() => openDestination({ page: 'workbench', draft: '', voice: true })}
+      >
+        <Mic size={16} />
+        实时语音对话 · 按住说话 / 免按键 VAD
+      </OpticalButton>
       <SegmentedPill<VoiceMode>
         label="语音方式"
         value={mode}

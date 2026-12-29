@@ -243,10 +243,10 @@ it('allows only a managed release or a revision-checked non-takeover using injec
 it('reads tray opt-out and fetches a release only after a settings click, without installing anything', async () => {
   const call = vi.fn(async (command: string, args?: Record<string, unknown>) => {
     if (command === 'astelume_tray_settings')
-      return { version: '0.5.0', available: true, resident: args?.resident ?? true }
+      return { version: '0.6.0', available: true, resident: args?.resident ?? true }
     if (command === 'astelume_check_update')
       return {
-        version: '0.5.0',
+        version: '0.6.0',
         newer: true,
         notes: 'Release fixture',
         checksums: [{ kind: 'Windows', sha256: 'a'.repeat(64) }],

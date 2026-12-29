@@ -22,7 +22,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { AstelumePrismLogo, ModalDrawer, OpticalButton } from '@astelume/ui-kit'
-import { channelOf, replyRate, laneOf, type ChatMessage } from '@astelume/core-sdk'
+import { branchPagers, channelOf, replyRate, laneOf, type ChatMessage } from '@astelume/core-sdk'
 import { useShell } from '../context'
 import { DeferredPanel, OptionalPanel } from '../OptionalPanel'
 import type { Chat } from './useConversations'
@@ -41,11 +41,16 @@ type RowActions = Pick<
   | 'price'
   | 'edit'
   | 'fork'
+  | 'select'
+  | 'answerFork'
   | 'retry'
   | 'version'
   | 'regenerate'
   | 'removeMessage'
 > & {
+  branchId: string
+  pagers: Map<string, string[]>
+  unanswered?: string
   voice: Pick<Chat['voice'], 'playing' | 'speak'>
   switchModel: (message: ChatMessage) => void
 }
@@ -75,6 +80,10 @@ function useRowActions(chat: Chat, switchModel: RowActions['switchModel']) {
     price,
     voice: { playing },
   } = chat
+  const branchId = chat.current.id
+  const unanswered =
+    chat.mode === 'single' && chat.current.parentId ? chat.current.messages.at(-1)?.id : undefined
+  const pagers = useMemo(() => branchPagers(chat.current, chat.history), [chat.history, branchId])
   return useMemo<RowActions>(
     () => ({
       busy,
@@ -85,6 +94,11 @@ function useRowActions(chat: Chat, switchModel: RowActions['switchModel']) {
       price,
       switchModel,
       edit: (...args) => latest.current.edit(...args),
+      branchId,
+      pagers,
+      unanswered,
+      select: (...args) => latest.current.select(...args),
+      answerFork: (...args) => latest.current.answerFork(...args),
       fork: (...args) => latest.current.fork(...args),
       retry: (...args) => latest.current.retry(...args),
       version: (...args) => latest.current.version(...args),
@@ -92,7 +106,7 @@ function useRowActions(chat: Chat, switchModel: RowActions['switchModel']) {
       removeMessage: (...args) => latest.current.removeMessage(...args),
       voice: { playing, speak: (...args) => latest.current.voice.speak(...args) },
     }),
-    [busy, indexScope, projects, price, playing, switchModel],
+    [busy, indexScope, projects, price, playing, switchModel, branchId, pagers, unanswered],
   )
 }
 const seconds = (ms: number) => (ms / 1000).toFixed(ms < 100 ? 2 : 1) + 's'
@@ -116,6 +130,49 @@ export function useElapsed(m: ChatMessage) {
     return () => clearInterval(timer)
   }, [m.state])
   return m.state === 'streaming' ? Math.max(0, Date.now() - Date.parse(m.createdAt)) : m.elapsedMs
+}
+
+function BranchActions({ chat, message: m }: ActionProps) {
+  const siblings = chat.pagers.get(m.id)
+  const index = siblings?.indexOf(chat.branchId) ?? -1
+  return (
+    <>
+      {siblings && index >= 0 && (
+        <span className="branch-pager mono">
+          <Action
+            label="上一分支"
+            icon={ChevronLeft}
+            disabled={chat.busy || index === 0}
+            onClick={() => void chat.select({ id: siblings[index - 1]! })}
+          />
+          <span>
+            {index + 1} / {siblings.length}
+          </span>
+          <Action
+            label="下一分支"
+            icon={ChevronRight}
+            disabled={chat.busy || index === siblings.length - 1}
+            onClick={() => void chat.select({ id: siblings[index + 1]! })}
+          />
+        </span>
+      )}
+      {m.role === 'user' && chat.unanswered === m.id && (
+        <OpticalButton variant="ghost" disabled={chat.busy} onClick={() => chat.answerFork(m)}>
+          按当前模型重答
+        </OpticalButton>
+      )}
+      <OpticalButton
+        variant="ghost"
+        className="fork-message"
+        aria-label="从此分支（从此处分叉）"
+        disabled={chat.busy}
+        onClick={() => void chat.fork(m.id)}
+      >
+        <GitBranch size={15} />
+        从此分支
+      </OpticalButton>
+    </>
+  )
 }
 
 const UserMessage = memo(function UserMessage({ chat, message: m }: ActionProps) {
@@ -179,7 +236,7 @@ const UserMessage = memo(function UserMessage({ chat, message: m }: ActionProps)
               disabled={chat.busy}
               onClick={() => setEditing(true)}
             />
-            <Action label="从此处分叉" icon={GitBranch} onClick={() => void chat.fork(m.id)} />
+            <BranchActions chat={chat} message={m} />
           </div>
         </>
       )}
@@ -471,7 +528,7 @@ export const Answer = memo(
                   disabled={chat.busy}
                   onClick={() => chat.switchModel(m)}
                 />
-                <Action icon={GitBranch} label="从此处分叉" onClick={() => void chat.fork(m.id)} />
+                <BranchActions chat={chat} message={m} />
                 <Action
                   icon={Trash2}
                   label="删除回答"

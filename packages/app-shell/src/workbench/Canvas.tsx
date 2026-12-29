@@ -58,7 +58,7 @@ export default function Canvas({
   changeMode: (d: boolean) => void
   onSelection: (range: [number, number]) => void
 }) {
-  const { gateway, notify, personal } = useShell()
+  const { adapter, gateway, notify, personal } = useShell()
   const { draft, proposed, generated } = state
   const text = proposed ?? draft
   const [range, highlight] = useState([0, 0] as [number, number])
@@ -172,6 +172,11 @@ export default function Canvas({
   }
   return (
     <div className="canvas-edit">
+      {item.kind === 'diff' && adapter.desktop?.workspace && (
+        <OpticalButton disabled={disabled} onClick={() => chat.tools.openWorkspace(text)}>
+          审阅工作区补丁
+        </OpticalButton>
+      )}
       {diff ? (
         <>
           <Diff before={item.source} after={text} />

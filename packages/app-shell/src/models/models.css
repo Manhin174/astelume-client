@@ -94,6 +94,22 @@
 .model-table .plaza-description {
   margin-block: 6px;
 }
+.model-card.opt-spotlight {
+  min-width: 0;
+  border-radius: var(--opt-radius-bento);
+  background: linear-gradient(
+    148deg,
+    color-mix(in srgb, var(--tint) 30%, var(--panel)),
+    var(--panel) 28%
+  );
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-1);
+}
+.model-card .model-identity > svg {
+  padding: 5px;
+  background: var(--inset);
+  border-radius: 12px;
+  box-shadow: var(--opt-glass-lines), var(--soft-shadow);
+}
 .model-card {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 350px;

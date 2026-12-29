@@ -9,6 +9,7 @@ import {
 } from '@astelume/core-sdk'
 import {
   applySync,
+  applyPreference,
   captureWorkspace,
   HttpsSync,
   modelPreferenceKey,
@@ -326,4 +327,75 @@ it('rejects unsafe knowledge and memory before sync or storage', async () => {
   expect(ws.storage.getItem('astelume.knowledge.v1:' + note.id)).toBeNull()
   ws.storage.setItem(memoryPrefix + 'bad', JSON.stringify({ text: 'secret=fixture' }))
   await expect(captureWorkspace(ws, false)).rejects.toThrow()
+})
+
+it('transfers complete branch relationships, selected favorites, themes and standard reasoning without extension unlocks', async () => {
+  const { branch, encryptSync, decryptSync } = await import('@astelume/core-sdk')
+  const ws = workspace()
+  const root = demoConversations()[0]!
+  const child = branch(root, root.messages[1]!.id, 'fork', new Date().toISOString())
+  const key = 'astelume.workbench.v4.demo.stars'
+  const prefs = 'astelume.reasoning.memory.v1'
+  ws.storage.setItem(key, JSON.stringify(['model-a', 'model-b']))
+  ws.storage.setItem(
+    prefs,
+    JSON.stringify({ 'model-a': 'high', 'model-b': 2048, 'model-c': 'private-extension' }),
+  )
+  ws.storage.setItem('astelume.workbench.v4.other.stars', JSON.stringify(['unrelated']))
+  ws.setAppearance({ ...ws.appearance(), theme: 'parchment', glassBlur: 8, baseFontSize: 17.5 })
+  await ws.db.saveConversation(root)
+  await ws.db.saveConversation({ ...child, starred: true })
+  const content = await captureWorkspace(ws, true)
+  expect(JSON.stringify(content)).not.toMatch(/unrelated|private-extension/)
+  const encrypted = await encryptSync(content, 'a strong test passphrase', 'here')
+  const snapshot = await decryptSync(encrypted, 'a strong test passphrase')
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.stubGlobal('localStorage', new TestStorage())
+  const target = workspace()
+  target.storage.setItem(prefs, JSON.stringify({ 'local-model': 'custom-word' }))
+  const review = await reviewSync(target, snapshot, true)
+  await applySync(target, review, new Map([['appearance:default', 'remote']]))
+  expect(target.appearance()).toMatchObject({
+    theme: 'parchment',
+    glassBlur: 8,
+    baseFontSize: 17.5,
+  })
+  expect(JSON.parse(target.storage.getItem(key)!)).toEqual(['model-a', 'model-b'])
+  expect(JSON.parse(target.storage.getItem(prefs)!)).toEqual({
+    'model-a': 'high',
+    'model-b': 2048,
+    'local-model': 'custom-word',
+  })
+  applyPreference(target, 'reasoning', null)
+  expect(JSON.parse(target.storage.getItem(prefs)!)).toEqual({ 'local-model': 'custom-word' })
+  const imported = await target.db.getConversation('fork')
+  expect(imported).toMatchObject({ branchRootId: root.id, parentId: root.id, starred: true })
+  expect(imported?.messages[1]).toMatchObject({
+    branchId: 'fork',
+    parentId: root.messages[0]!.id,
+    siblingBranchIds: [root.id],
+  })
+})
+
+it('isolates favorite revisions and pending conflict reviews when an account changes on one gateway', async () => {
+  const ws = workspace()
+  ws.scope = { source: 'live', gateway: 'https://gateway.test' }
+  ws.account = 1
+  ws.storage.setItem('astelume.workbench.v4.https://gateway.test#1.stars', JSON.stringify(['one']))
+  const first = await captureWorkspace(ws, false)
+  expect(first.records.find((r) => r.kind === 'favorites')?.data).toEqual({ models: ['one'] })
+  const review = await reviewSync(ws, first, false)
+  ws.account = 2
+  const other = await captureWorkspace(ws, false)
+  expect(other.records.some((r) => r.kind === 'favorites')).toBe(false)
+  await expect(applySync(ws, review, new Map())).rejects.toThrow(/工作区已变化/)
+  ws.storage.setItem('astelume.workbench.v4.https://gateway.test#2.stars', JSON.stringify(['two']))
+  const diff = await reviewSync(ws, first, false)
+  await applySync(ws, diff, new Map([['favorites:default', 'both']]))
+  expect(preferenceCopies(ws.storage, ws).map((r) => r.data)).toContainEqual({ models: ['one'] })
+  ws.account = 1
+  expect(preferenceCopies(ws.storage, ws)).toEqual([])
+  expect((await captureWorkspace(ws, false)).records.find((r) => r.kind === 'favorites')).toEqual(
+    first.records.find((r) => r.kind === 'favorites'),
+  )
 })

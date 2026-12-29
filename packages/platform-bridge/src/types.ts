@@ -84,9 +84,31 @@ export interface DesktopUpdate {
   version: string
   newer: boolean
   notes: string
-  checksums: { kind: string; sha256: string }[]
+  checksums: {
+    kind: string
+    sha256: string
+    downloadUrl?: string
+    signed?: boolean
+    bytes?: number
+  }[]
+}
+export interface DownloadProgress {
+  received: number
+  total: number | null
+}
+export interface VerifiedInstaller {
+  id: string
+  sha256: string
+  bytes: number
+  signature: {
+    status: 'valid' | 'unsigned' | 'invalid' | 'unavailable'
+    code: string
+    publisher: string | null
+  }
+  canLaunch: boolean
 }
 export interface FolderMount {
+  workspace?: boolean
   id: string
   name: string
   files: string[]
@@ -105,12 +127,19 @@ export interface Hotkeys {
 export type CompanionAction =
   | { kind: 'screenshot'; image: string }
   | { kind: 'selection'; text: string; action: 'translate' | 'explain' | 'polish' | 'continue' }
+export type HubVaultResponse = { status: number; etag?: string | null; body?: string | null }
+export interface NativeHubSync {
+  token(action: 'store' | 'clear' | 'status', value?: string): Promise<boolean>
+  vault(body?: string, expected?: string): Promise<HubVaultResponse>
+}
 export interface PlatformAdapter {
+  readonly hubSync?: NativeHubSync
   readonly projectIndex?: import('./project-index').ProjectIndex
   readonly desktop?: {
     webpage?(url: string): Promise<Webpage>
+    workspace?: import('./workspace').WorkspaceService
     folders?: {
-      mount(): Promise<FolderMount | null>
+      mount(workspace?: boolean): Promise<FolderMount | null>
       read(id: string, path: string): Promise<string>
       release(id: string): Promise<void>
     }
@@ -118,6 +147,12 @@ export interface PlatformAdapter {
     onCompanion?(callback: (action: CompanionAction) => void): Promise<() => void>
     traySettings(resident?: boolean): Promise<DesktopStatus>
     checkUpdate(): Promise<DesktopUpdate>
+    downloadUpdate?(
+      version: string,
+      sha256: string,
+      onProgress: (value: DownloadProgress) => void,
+    ): Promise<VerifiedInstaller>
+    launchInstaller?(id: string, confirmed: true): Promise<void>
     onNotice(callback: (text: string) => void): Promise<() => void>
   }
   readonly runtime: Runtime

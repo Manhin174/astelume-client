@@ -11,7 +11,7 @@ export type Destination =
   | { page: 'keys'; section: 'logs' | 'topup' }
   | { page: 'settings'; section: 'check' | 'gateway' }
   | { page: 'models' | 'eval' | 'studio'; model: string; group?: string }
-  | { page: 'workbench'; draft: string }
+  | { page: 'workbench'; draft: string; voice?: boolean }
 interface AppContext {
   openShortcuts: () => void
   destination?: Destination

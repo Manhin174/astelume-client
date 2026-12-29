@@ -52,7 +52,7 @@ it('clips both left-flowing layers inside the fill, with separate snap, aura and
   )
   expect(css).toMatch(/\.opt-scrubber-dust::after\s*\{[^}]*rs-left 3\.6s linear infinite/)
   expect(css).toMatch(/translateX\(calc\(-1 \* var\(--rs-tile\)\)\)/)
-  expect(css).toContain('--rs-snap: 160ms cubic-bezier(0.22, 1, 0.36, 1)')
+  expect(css).toContain('--rs-snap: 245ms var(--opt-spring)')
   expect(css).toMatch(/\[data-aura='true'\]::before\s*\{\s*opacity: 1/)
   expect(css).toContain('animation: rs-bloom 180ms')
   expect(css).toMatch(/\[data-motion='minimal'\] \.opt-scrubber-dust::before/)

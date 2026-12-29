@@ -366,7 +366,7 @@ mod tests {
         assert_eq!(
             c.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
                 .unwrap(),
-            3
+            SCHEMA_VERSION
         );
         let dir = tempfile::tempdir().unwrap();
         let db = Database::open(dir.path()).unwrap();

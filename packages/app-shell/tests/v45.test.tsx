@@ -126,7 +126,7 @@ describe('settings center', () => {
     localStorage.setItem(APPEARANCE_KEY, JSON.stringify({ reasoningNebula: false }))
     const user = await app()
     const root = document.documentElement
-    expect(root.dataset.motion).toBe('fluid')
+    expect(root.dataset.motion).toBe('full')
     const purple = screen.getByRole('switch', { name: '星云紫光' })
     expect(purple).not.toBeChecked()
     await user.click(screen.getByRole('button', { name: '极简' }))
@@ -143,12 +143,12 @@ describe('settings center', () => {
       ),
     )
     expect(root.dataset.theme).toBe('light')
-    await user.click(screen.getByRole('button', { name: '流畅' }))
-    expect(root.dataset.motion).toBe('fluid')
-    expect(JSON.parse(localStorage.getItem(APPEARANCE_KEY)!)).toMatchObject({ motion: 'fluid' })
+    await user.click(screen.getByRole('button', { name: '饱满' }))
+    expect(root.dataset.motion).toBe('full')
+    expect(JSON.parse(localStorage.getItem(APPEARANCE_KEY)!)).toMatchObject({ motion: 'full' })
   })
 
-  it('honors a live system motion override without rewriting the fluid preference', () => {
+  it('honors a live system motion override without rewriting the full preference', () => {
     const callbacks = new Set<() => void>()
     const mq = {
       matches: true,
@@ -159,11 +159,11 @@ describe('settings center', () => {
       name.includes('reduced-motion') ? mq : { matches: false },
     )
     const { result, unmount } = renderHook(() => useAppearance())
-    expect(result.current.appearance).toMatchObject({ motion: 'fluid', reasoningNebula: true })
+    expect(result.current.appearance).toMatchObject({ motion: 'full', reasoningNebula: true })
     expect(document.documentElement.dataset.motion).toBe('minimal')
     mq.matches = false
     act(() => callbacks.forEach((fn) => fn()))
-    expect(document.documentElement.dataset.motion).toBe('fluid')
+    expect(document.documentElement.dataset.motion).toBe('full')
     unmount()
     expect(callbacks.size).toBe(0)
   })

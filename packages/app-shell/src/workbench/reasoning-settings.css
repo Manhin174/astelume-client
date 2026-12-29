@@ -7,10 +7,9 @@
   width: 472px;
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: var(--panel);
-  box-shadow:
-    0 16px 50px rgb(15 34 67 / 0.18),
-    0 3px 12px rgb(15 34 67 / 0.08);
+  background: var(--opt-floating);
+  backdrop-filter: var(--opt-blur);
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-3);
   overflow: hidden;
 }
 .reasoning-settings {

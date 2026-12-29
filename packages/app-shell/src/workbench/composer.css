@@ -13,18 +13,19 @@
   backdrop-filter: var(--opt-blur);
   border: 1px solid var(--line);
   border-radius: 29px;
-  box-shadow:
-    0 8px 30px rgb(32 62 110 / 8%),
-    0 2px 6px rgb(32 62 110 / 4%),
-    inset 0 1px var(--opt-glass-rim);
+  box-shadow: var(--opt-glass-shadow);
+  transition:
+    box-shadow 230ms var(--opt-spring-gentle),
+    border-color 180ms;
   padding: 16px 14px 12px;
 }
 .composer:focus-within,
 .composer.dragging {
   border-color: color-mix(in srgb, var(--action) 60%, var(--line));
   box-shadow:
+    var(--opt-glass-lines),
     0 0 0 4px color-mix(in srgb, var(--action) 7%, transparent),
-    0 12px 42px rgb(30 99 213 / 10%);
+    0 15px 40px -14px color-mix(in srgb, var(--action) 20%, transparent);
 }
 .composer.dragging {
   background: var(--tint);
@@ -240,6 +241,9 @@
 .vision-warning button {
   color: var(--action);
   min-height: var(--control-height);
+}
+.composer-shortcuts {
+  display: contents;
 }
 .async-compose {
   gap: 5px;
@@ -566,6 +570,44 @@
   }
   .context-tools {
     gap: 2px;
+  }
+}
+@container chat (max-width:540px) {
+  /* Preserve a usable transcript when the on-screen keyboard, favourites
+     and long-running Responses controls compete for vertical space. */
+  .context-tools {
+    flex-wrap: nowrap;
+  }
+  .context-meter {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+  }
+  .context-meter .mono {
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+  .context-options {
+    flex-shrink: 0;
+  }
+  .feature-pill span:not(.assistive) {
+    display: none;
+  }
+  .composer-shortcuts:has(.favorite-models):has(.async-compose) {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .composer-shortcuts .favorite-models {
+    min-width: 0;
+  }
+  .composer-shortcuts:has(.favorite-models) .async-compose {
+    flex: none;
+  }
+  .composer-shortcuts:has(.favorite-models) .async-compose small {
+    display: none;
+  }
+  .async-compose .opt-button {
+    min-height: 44px;
   }
 }
 @container chat (max-width:342px) {

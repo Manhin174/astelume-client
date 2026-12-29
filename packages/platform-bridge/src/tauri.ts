@@ -1,5 +1,6 @@
+import { nativeWorkspace } from './workspace'
 import { nativeIndex } from './project-index'
-import { invoke } from '@tauri-apps/api/core'
+import { invoke, Channel } from '@tauri-apps/api/core'
 import {
   platformCapabilities,
   checkXboard,
@@ -26,7 +27,7 @@ import {
   type ProbeResult,
   type Transport,
 } from '@astelume/core-sdk'
-import type { PlatformAdapter, SecureStore, ToolIntegrator } from './types'
+import type { DownloadProgress, PlatformAdapter, SecureStore, ToolIntegrator } from './types'
 import { checkedSyncEndpoint } from './sync-policy'
 import { nativeJobs } from './jobs'
 import { createLocalDb } from './local-db'
@@ -41,6 +42,7 @@ export class TauriPlatformAdapter implements PlatformAdapter {
   readonly projectIndex
   readonly capabilities
   readonly desktop: PlatformAdapter['desktop']
+  readonly hubSync: NonNullable<PlatformAdapter['hubSync']>
   readonly secureStore: SecureStore
   readonly localDb
   readonly toolIntegrator: ToolIntegrator
@@ -78,11 +80,17 @@ export class TauriPlatformAdapter implements PlatformAdapter {
     private readonly call: Invoke = invoke,
   ) {
     this.projectIndex = nativeIndex(call)
+    this.hubSync = {
+      token: (action, value) => call('astelume_sync_token', { action, value: value ?? null }),
+      vault: (body, expected) =>
+        call('astelume_sync_vault', { body: body ?? null, expected: expected ?? null }),
+    }
     if (runtime === 'tauri-desktop')
       this.desktop = {
         webpage: (url) => call('astelume_webpage', { url }),
+        workspace: nativeWorkspace(call),
         folders: {
-          mount: () => call('astelume_folder_mount'),
+          mount: (workspace = false) => call('astelume_folder_mount', { workspace }),
           read: (id, path) => call('astelume_folder_read', { id, path }),
           release: (id) => call('astelume_folder_release', { id }),
         },
@@ -93,6 +101,12 @@ export class TauriPlatformAdapter implements PlatformAdapter {
           ),
         traySettings: (resident) => call('astelume_tray_settings', { resident: resident ?? null }),
         checkUpdate: () => call('astelume_check_update'),
+        downloadUpdate: (version, sha256, onProgress) => {
+          const progress = new Channel<DownloadProgress>()
+          progress.onmessage = onProgress
+          return call('astelume_download_update', { version, sha256, progress })
+        },
+        launchInstaller: (id, confirmed) => call('astelume_launch_installer', { id, confirmed }),
         onNotice: async (callback) =>
           listen<string>('astelume://tray-notice', (e) => callback(e.payload)),
       }

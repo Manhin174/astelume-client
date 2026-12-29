@@ -60,7 +60,11 @@ export function useReasoningPreferences(scope: string, sensitive?: (input: strin
       if (!e.key || e.key === reasoningMemoryKey || e.key === presetKey) refresh()
     }
     window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    window.addEventListener('astelume:preferences', refresh)
+    return () => {
+      window.removeEventListener('astelume:preferences', refresh)
+      window.removeEventListener('storage', sync)
+    }
   }, [presetKey, refresh])
   const preset = useCallback((id: string) => prefs.presets[id] ?? locked, [prefs])
   function restore(id: string, cap: ReasoningCapability): ReasoningIntent {

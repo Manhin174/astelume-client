@@ -93,6 +93,13 @@ export function OpticalSlider({
     const rect = e.currentTarget.getBoundingClientRect()
     if (rect.width) update(min + ((e.clientX - rect.left) / rect.width) * (max - min))
   }
+  function release(e: PointerEvent<HTMLDivElement>) {
+    if (pointer.current !== e.pointerId) return
+    pointer.current = null
+    delete e.currentTarget.dataset.dragging
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId))
+      e.currentTarget.releasePointerCapture(e.pointerId)
+  }
   return (
     <div
       role="slider"
@@ -108,19 +115,14 @@ export function OpticalSlider({
         if (disabled || e.button !== 0 || pointer.current !== null) return
         e.currentTarget.focus({ preventScroll: true })
         pointer.current = e.pointerId
+        e.currentTarget.dataset.dragging = 'true'
         e.currentTarget.setPointerCapture?.(e.pointerId)
         drag(e)
       }}
       onPointerMove={drag}
-      onPointerUp={(e) => {
-        if (pointer.current === e.pointerId) pointer.current = null
-      }}
-      onPointerCancel={() => {
-        pointer.current = null
-      }}
-      onLostPointerCapture={() => {
-        pointer.current = null
-      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
       onBlur={onBlur}
       onKeyDown={(e) => {
         if (disabled) return
@@ -144,13 +146,16 @@ export function OpticalSlider({
         {ticks
           .filter((t) => t >= min && t <= max)
           .map((t) => (
-            <i key={t} style={{ left: pct(t) + '%' }} />
+            <i
+              key={t}
+              data-active={t === current}
+              style={{ '--opt-fill': pct(t) + '%' } as CSSProperties}
+            />
           ))}
-        <span className="opt-thumb">
-          <span>
-            {current}
-            {unit}
-          </span>
+        <span className="opt-thumb" />
+        <span className="opt-slider-value">
+          {current}
+          {unit}
         </span>
       </span>
     </div>

@@ -226,6 +226,7 @@ export function OpticalSelect<T extends string>({
           <div
             ref={popup}
             className="opt-menu"
+            data-side={position.bottom == null ? 'bottom' : 'top'}
             style={position}
             onKeyDown={keyboard}
             onClick={(e) => {

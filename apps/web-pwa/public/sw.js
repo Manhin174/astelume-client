@@ -1,6 +1,6 @@
 // Vite injects the content-hashed JS, CSS and font paths into the production copy.
 const CACHE_PREFIX = 'astelume-ui-'
-const VERSION = '0.5.0'
+const VERSION = '0.6.0'
 const CACHE_NAME = CACHE_PREFIX + VERSION + '-__BUILD_ID__'
 const BASE_PATH = '__BASE_PATH__' === '__BASE_' + 'PATH__' ? '/' : '__BASE_PATH__'
 const withBase = (file) => BASE_PATH + file.replace(/^\/+/, '')

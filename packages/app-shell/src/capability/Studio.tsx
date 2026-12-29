@@ -1,6 +1,12 @@
 import { lazy, useEffect, useRef, useState } from 'react'
 import { Aperture, Clapperboard, Images, ListChecks, RefreshCw, AudioLines } from 'lucide-react'
-import { ModalDrawer, OpticalButton, SegmentedPill, StatusPill } from '@astelume/ui-kit'
+import {
+  bindOpticalEffects,
+  ModalDrawer,
+  OpticalButton,
+  SegmentedPill,
+  StatusPill,
+} from '@astelume/ui-kit'
 import { DeferredPanel } from '../OptionalPanel'
 import { MediaSelector, useMediaModel, type MediaChoice, type Medium } from './MediaSelector'
 import { type AsyncTask, pendingTask, taskBody, mediaKind, type TaskSpec } from '@astelume/core-sdk'
@@ -138,7 +144,7 @@ function MediaForm({ reuse }: { reuse?: { task: AsyncTask } }) {
     }
   }
   return (
-    <section className="panel padded stack studio-form">
+    <section className="panel padded stack studio-form opt-spotlight">
       <SectionTitle title="生成参数" icon={Aperture} />
       {gateway.account && (
         <div className="row wrap">
@@ -332,6 +338,7 @@ function MediaForm({ reuse }: { reuse?: { task: AsyncTask } }) {
 }
 
 export default function Studio() {
+  useEffect(() => bindOpticalEffects(document), [])
   const {
     monitor: { items, refresh, error, recoverMedia },
     navigate,
@@ -362,7 +369,7 @@ export default function Studio() {
       </PageHeading>
       <div className="studio-grid">
         <MediaForm reuse={reused} />
-        <section className="panel padded stack">
+        <section className="panel padded stack studio-results">
           <SectionTitle icon={ListChecks} title="异步任务队列">
             <OpticalButton
               iconOnly
@@ -399,7 +406,7 @@ export default function Studio() {
             </p>
           )}
           {!error && !visible.length && (
-            <div className="studio-empty">
+            <div className="studio-empty opt-spotlight">
               <ListChecks size={29} aria-hidden />
               <h3>{items.length ? '此分组暂无任务' : '还没有异步任务'}</h3>
               <p>在这里跟踪图像、视频和对话工作台的持续思考。</p>

@@ -72,7 +72,7 @@ it('upgrades v1 without losing valid messages, history, or vault and quarantines
   for (const id of ['0', '1'])
     expect((await a.getConversation(id))?.reasoning).toEqual({ mode: 'effort', effort: 'high' })
   const check = await open()
-  expect(check.version).toBe(3)
+  expect(check.version).toBe(5)
   expect(check.objectStoreNames.contains('async_jobs')).toBe(true)
   const inspect = async (name: string, id: string) =>
     new Promise<unknown>((resolve) => {
@@ -120,7 +120,7 @@ it('checks revisions inside the write transaction, preserves order and scopes du
   expect(await b.countConversations()).toBe(0)
 })
 it('rejects an unknown future schema without a parallel downgrade store', async () => {
-  const db = await open(4)
+  const db = await open(6)
   await expect(new WebPlatformAdapter().localDb.countConversations()).rejects.toThrow('升级失败')
   db.close()
 })
@@ -218,6 +218,50 @@ it('reads existing v2 rows, then reopens a v4 branch with project, versions, pip
   expect(await reopened.getConversation(old.id)).toEqual(original)
   expect(await reopened.exportConversations('markdown', c.id)).toMatch(/first[\s\S]*second/)
 })
+it.each([3, 4] as const)(
+  'opens untouched v%s paths and persists optional branch edges',
+  async (version) => {
+    const c = { ...demoConversations()[0]!, schemaVersion: version, revision: 1 }
+    const { messages, ...meta } = c
+    const old = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open('astelume.client.v1', version)
+      req.onupgradeneeded = () => {
+        const db = req.result
+        db.createObjectStore('vault')
+        db.createObjectStore('async_jobs', { keyPath: 'id' })
+        const headers = db.createObjectStore('conversations', { keyPath: 'id' })
+        headers.createIndex('recent', ['scope', 'updatedAt', 'id'], { unique: true })
+        headers.put({
+          ...meta,
+          scope: JSON.stringify(['demo', null]),
+          nextPosition: messages.length,
+        })
+        const store = db.createObjectStore('messages', { keyPath: ['conversationId', 'id'] })
+        store.createIndex('sequence', ['conversationId', 'position'], { unique: true })
+        messages.forEach((payload, position) =>
+          store.put({ conversationId: c.id, id: payload.id, position, payload }),
+        )
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    old.close()
+    const db = new WebPlatformAdapter().localDb
+    expect(await db.getConversation(c.id)).toEqual(c)
+    const copy = branch(c, messages[1]!.id, 'new', '2026')
+    await db.saveConversation(copy)
+    const loaded = await new WebPlatformAdapter().localDb.getConversation('new')
+    expect(loaded?.messages[1]).toMatchObject({
+      parentId: messages[0]!.id,
+      branchId: 'new',
+      siblingBranchIds: [c.id],
+    })
+    await expect(
+      db.saveMessage('new', { ...messages[1]!, parentId: messages[1]!.id }, 1),
+    ).rejects.toThrow()
+    expect(await db.getConversation(c.id)).toEqual(c)
+  },
+)
 it('rejects malformed v4 payloads without persisting a partial message batch', async () => {
   const db = new WebPlatformAdapter().localDb
   const c = demoConversations()[0]!

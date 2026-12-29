@@ -27,7 +27,7 @@ export function OpticalCheckbox({
       onClick={() => onChange(indeterminate || !checked)}
     >
       <span className="opt-box" aria-hidden>
-        {indeterminate ? <Minus size={14} /> : <Check size={14} />}
+        {indeterminate ? <Minus aria-hidden size={14} /> : <Check aria-hidden size={14} />}
       </span>
       {children}
     </button>

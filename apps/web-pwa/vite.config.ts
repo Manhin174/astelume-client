@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { earlyAppearance } from '../../scripts/earlyAppearance'
 import { documentNotices } from '../../scripts/documentNotices'
 import { webWorkbenchChunks } from '../../scripts/workbenchChunks'
 import tailwindcss from '@tailwindcss/vite'
@@ -121,7 +122,8 @@ function cacheManifest(): Plugin {
           visit(entry.fileName, rendering, false)
       }
       for (const p of paths) {
-        if (/\/(geist|lora)[\w-]*\.woff2$/i.test(p)) initial.add(p)
+        if (/\/(geist|lora)[\w-]*\.woff2$/i.test(p) || /\/appearance-init-[\w-]+\.js$/.test(p))
+          initial.add(p)
         // Vite emits a dedicated worker as an asset, outside the JS import graph.
         if (
           p.startsWith(withBase('assets/KaTeX_')) ||
@@ -166,7 +168,14 @@ const proxy = {
 }
 export default defineConfig({
   base: publicBase,
-  plugins: [react(), documentNotices(), tailwindcss(), networkFormatCatalog(), cacheManifest()],
+  plugins: [
+    earlyAppearance(),
+    react(),
+    documentNotices(),
+    tailwindcss(),
+    networkFormatCatalog(),
+    cacheManifest(),
+  ],
   server: { proxy },
   preview: { proxy, port: 4173 },
   build: {

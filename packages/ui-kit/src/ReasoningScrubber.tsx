@@ -167,6 +167,11 @@ export function ReasoningScrubber({
           const el = e.currentTarget
           el.focus({ preventScroll: true })
           onDraggingChange?.(true)
+          // Establish the final rail geometry even on the first frame of a modal.
+          for (const animation of el.closest('dialog')?.getAnimations?.() ?? []) {
+            if ('animationName' in animation && animation.animationName === 'opt-appear')
+              animation.finish()
+          }
           const { width, left, height } = el.getBoundingClientRect()
           if (width <= height) {
             onDraggingChange?.(false)
@@ -225,7 +230,12 @@ export function ReasoningScrubber({
       >
         <span className="opt-scrubber-orbit" aria-hidden>
           {levels.map((level, i) => (
-            <i key={level} style={{ left: (i * 100) / (last || 1) + '%' }} />
+            <i
+              key={level}
+              data-snap={index === i}
+              data-passed={i < index}
+              style={{ left: (i * 100) / (last || 1) + '%' }}
+            />
           ))}
           <span className="opt-scrubber-fill">
             <span className="opt-scrubber-dust" />

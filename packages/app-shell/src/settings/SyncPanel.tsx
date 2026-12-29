@@ -18,6 +18,10 @@ import {
   applySync,
   syncDevice,
   HttpsSync,
+  HubVault,
+  hubWebAvailable,
+  scopedSyncToken,
+  applyPreference,
   preferenceCopies,
   modelPreferenceKey,
   instructionsKey,
@@ -31,6 +35,8 @@ import { exportFile } from '../exportFile'
 import './sync.css'
 
 const categories = {
+  favorites: '收藏模型',
+  reasoning: '推理偏好',
   conversation: '会话',
   knowledge: '预设或文档',
   memory: '个人记忆',
@@ -44,10 +50,14 @@ const choices = [
   ['both', '保留两份'],
 ] as const
 const allowedError =
-  /^(同步端点|远端包含|请提供专用同步|无法连接到自托管|无法验证同步包|同步包无效|已合并部分记录|当前工作区已变化|本地条目损坏|本地存储不足|同步数据过大|请使用 12|请勿复用|检测到凭据|请选择有效)/
+  /^(云端加密金库|同步端点|远端包含|请提供专用同步|无法连接到自托管|无法验证同步包|同步包无效|已合并部分记录|当前工作区已变化|本地条目损坏|本地存储不足|同步数据过大|请使用 12|请勿复用|检测到凭据|请选择有效)/
 function summary(row: SyncRecord) {
   if (!row.data) return '删除标记'
   switch (row.kind) {
+    case 'favorites':
+      return row.data.models.join('、')
+    case 'reasoning':
+      return row.data.values.length + ' 个模型'
     case 'conversation':
       return row.data.title + ' · ' + row.data.messages.length + ' 条消息'
     case 'memory':
@@ -65,14 +75,15 @@ function summary(row: SyncRecord) {
       return row.data.model + ' · ' + row.data.protocol
   }
 }
-function copies() {
+function copies(ws: SyncWorkspace) {
   try {
-    return preferenceCopies(localStorage)
+    return preferenceCopies(localStorage, ws)
   } catch {
     return []
   }
 }
 export function SyncPanel() {
+  const { gateway } = useShell()
   let storage: Storage | undefined
   try {
     if (globalThis.crypto?.subtle) storage = window.localStorage
@@ -86,7 +97,12 @@ export function SyncPanel() {
         <p>请在使用 HTTPS 的安全上下文或桌面端启用本地存储和 WebCrypto。当前环境不支持加密同步。</p>
       </section>
     )
-  return <SyncControls storage={storage} />
+  return (
+    <SyncControls
+      key={JSON.stringify([gateway.demo, gateway.historyScope, gateway.account?.user.id])}
+      storage={storage}
+    />
+  )
 }
 function SyncControls({ storage }: { storage: Storage }) {
   const { adapter, gateway } = useShell()
@@ -100,10 +116,15 @@ function SyncControls({ storage }: { storage: Storage }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const [alternates, setAlternates] = useState(copies)
   const [pending, setPending] = useState<SyncReview>()
   const [decisions, setDecisions] = useState<Map<string, SyncChoice>>(new Map())
   const session = useRef<HttpsSync | undefined>(undefined)
+  const cloud = useRef<HubVault>(undefined)
+  const [token, setToken] = useState('')
+  const [verifiedVault, setVerifiedVault] = useState(false)
+  const [confirmRemoval, setConfirmRemoval] = useState(false)
+  const native = adapter.runtime.startsWith('tauri-') ? adapter.hubSync : undefined
+  const cloudReady = adapter.runtime.startsWith('tauri-') ? !!native : hubWebAvailable()
   const working = useRef(false)
   const mounted = useRef(true)
   const knowledge = adapter.capabilities.knowledge.service
@@ -115,9 +136,11 @@ function SyncControls({ storage }: { storage: Storage }) {
     knowledge: knowledge!,
     storage,
     scope,
+    account: gateway.account?.user.id,
     appearance: () => latest.current.appearance,
     setAppearance: (data) => latest.current.update(data),
   }
+  const [alternates, setAlternates] = useState(() => copies(ws))
   const conflicts = pending
     ? mergeSync(pending.local.records, pending.incoming.records).conflicts
     : []
@@ -126,13 +149,47 @@ function SyncControls({ storage }: { storage: Storage }) {
     mounted.current = true
     return () => {
       mounted.current = false
+      cloud.current = undefined
       session.current = undefined
     }
   }, [])
   function reset() {
+    setVerifiedVault(false)
+    setConfirmRemoval(false)
+    cloud.current = undefined
     session.current = undefined
     setMessage('')
     setError('')
+  }
+  function vault() {
+    if (!cloudReady) throw new Error('云端加密金库仅在官方同源工作台或桌面端可用')
+    return (cloud.current ??= new HubVault(native))
+  }
+  async function manageToken(action: 'store' | 'clear' | 'status') {
+    if (!native || working.current) return
+    working.current = true
+    setBusy(true)
+    reset()
+    try {
+      if (
+        action === 'store' &&
+        (!scopedSyncToken.test(token) ||
+          gateway.hasCredential(token) ||
+          token === password ||
+          token === bearer)
+      ) {
+        setError('请输入独立的可撤销同步令牌，请勿复用其他凭据。')
+        return
+      }
+      const stored = await native.token(action, action === 'store' ? token : undefined)
+      setMessage(stored ? '专用同步令牌已保存在系统密钥链' : '本机未保存同步令牌')
+      setToken('')
+    } catch {
+      setError('无法访问同步令牌，请检查系统密钥链。')
+    } finally {
+      working.current = false
+      setBusy(false)
+    }
   }
   function server() {
     return (session.current ??= new HttpsSync(endpoint, bearer, adapter.transport))
@@ -163,6 +220,7 @@ function SyncControls({ storage }: { storage: Storage }) {
       if (
         [password, bearer, endpoint].some(gateway.containsSecret) ||
         password === bearer ||
+        scopedSyncToken.test(password.trim()) ||
         credentials.some((k) => k === password || k === bearer)
       )
         throw new Error('请勿复用推理密钥、管理授权、同步口令或同步 Bearer')
@@ -174,7 +232,11 @@ function SyncControls({ storage }: { storage: Storage }) {
           ? msg
           : '同步未完成。请保留原包，检查本地数据、空间、授权及未完成的会话。',
       )
-      if (!pending) session.current = undefined
+      if (!pending) {
+        session.current = undefined
+        cloud.current = undefined
+        setVerifiedVault(false)
+      }
     } finally {
       setBusy(false)
       working.current = false
@@ -184,8 +246,11 @@ function SyncControls({ storage }: { storage: Storage }) {
     if (!mounted.current) return
     const count = await applySync(ws, review, selection)
     setPending(undefined)
-    setAlternates(copies())
-    if (count) window.dispatchEvent(new Event('astelume:personal'))
+    setAlternates(copies(ws))
+    if (count) {
+      window.dispatchEvent(new Event('astelume:personal'))
+      window.dispatchEvent(new Event('astelume:preferences'))
+    }
     if (review.history && count) {
       window.dispatchEvent(new Event('astelume:history'))
       window.dispatchEvent(new Event('astelume:workspace-reload'))
@@ -217,7 +282,7 @@ function SyncControls({ storage }: { storage: Storage }) {
   }
   async function upload(file: File) {
     if (file.size > maxEnvelopeBytes || !file.size)
-      throw new Error('请选择有效的同步包，最大 24 MiB')
+      throw new Error('请选择有效的同步包，最大 25 MiB')
     const data = await decryptSync(await file.text(), password)
     await receive(data)
   }
@@ -238,7 +303,9 @@ function SyncControls({ storage }: { storage: Storage }) {
       <SectionTitle title="跨设备端到端加密同步" icon={FileLock2}>
         <StatusPill tone="info">E2EE</StatusPill>
       </SectionTitle>
-      <p>通过加密同步包在设备间合并预设、知识库、指令、记忆、外观和模型偏好，无需官方账号。</p>
+      <p>
+        通过加密同步包在设备间合并预设、知识库、指令、记忆、收藏、外观和推理偏好，无需官方账号。
+      </p>
       <label className="sync-history">
         <OpticalCheckbox
           checked={history}
@@ -251,7 +318,7 @@ function SyncControls({ storage }: { storage: Storage }) {
         同步当前工作区会话历史
       </label>
       <small>
-        仅导入到此工作区。会话只交换当前版本正文与基础设置。附件、其他版本、项目、分组、协作配置、凭据、工具记录与异步任务不随包传输。冲突时可选择保留两份。自由文本请先自行检查。
+        仅导入到此工作区。会话交换当前版本正文、分支关系与基础设置。附件、其他版本、项目、分组、协作配置、凭据、工具记录与异步任务不随包传输。冲突时可选择保留两份。自由文本请先自行检查。
       </small>
       <label className="field">
         独立同步口令
@@ -295,6 +362,131 @@ function SyncControls({ storage }: { storage: Storage }) {
           />
         </label>
       </div>
+      <details className="account-access">
+        <summary>Astelume 云端加密金库（零知识）</summary>
+        <div className="stack">
+          <p>
+            仅手动操作，最多 25
+            MiB。服务器只保存加密包和版本信息。首次可直接推送，已有金库请先拉取并解决冲突。
+          </p>
+          {native ? (
+            <>
+              <label className="field">
+                专用同步令牌
+                <input
+                  type="password"
+                  className="input mono"
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  disabled={busy || !!pending}
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  maxLength={128}
+                  placeholder="astsync_…"
+                />
+              </label>
+              <small>
+                在统一账户创建或撤销。密钥链独立保存，只用于官方金库。移除本机令牌不会在云端撤销。
+              </small>
+              <div className="row wrap">
+                <OpticalButton
+                  disabled={busy || !!pending || !token}
+                  onClick={() => void manageToken('store')}
+                >
+                  保存到系统密钥链
+                </OpticalButton>
+                <OpticalButton
+                  disabled={busy || !!pending}
+                  onClick={() => void manageToken('status')}
+                >
+                  检查本机授权
+                </OpticalButton>
+                <OpticalButton
+                  disabled={busy || !!pending}
+                  onClick={() => void manageToken('clear')}
+                >
+                  移除本机令牌
+                </OpticalButton>
+              </div>
+            </>
+          ) : (
+            <small>
+              {cloudReady
+                ? '使用当前统一账户的同源登录状态。同步口令始终留在本机。'
+                : '请在官方同源 /client/ 工作台登录统一账户后使用。'}
+            </small>
+          )}
+          <div className="row wrap">
+            <OpticalButton
+              disabled={disabled || !cloudReady || !!token}
+              onClick={() =>
+                void run(async () => {
+                  const snapshot = await vault().pull(password)
+                  setVerifiedVault(!!snapshot)
+                  if (snapshot) await receive(snapshot)
+                  else setMessage('云端金库为空，可首次推送加密快照。')
+                })
+              }
+            >
+              拉取云端金库并合并
+            </OpticalButton>
+            <OpticalButton
+              variant="tint"
+              disabled={disabled || !cloudReady || !!token}
+              onClick={() =>
+                void run(async () => {
+                  const snapshot = guard(await captureWorkspace(ws, history))
+                  if (!mounted.current) return
+                  await vault().push(snapshot, password, syncDevice(ws.storage))
+                  setVerifiedVault(true)
+                  setMessage('已推送云端金库 · ' + snapshot.records.length + ' 项')
+                })
+              }
+            >
+              推送到云端金库
+            </OpticalButton>
+            {!native && cloudReady && verifiedVault && (
+              <OpticalButton
+                variant="ghost"
+                disabled={disabled}
+                onClick={() => setConfirmRemoval(true)}
+              >
+                删除云端金库
+              </OpticalButton>
+            )}
+          </div>
+        </div>
+      </details>
+      {confirmRemoval && (
+        <ModalDrawer
+          title="确认删除云端金库"
+          mode="modal"
+          onClose={() => setConfirmRemoval(false)}
+          footer={
+            <>
+              <OpticalButton onClick={() => setConfirmRemoval(false)}>保留金库</OpticalButton>
+              <OpticalButton
+                variant="danger"
+                disabled={disabled}
+                onClick={() => {
+                  setConfirmRemoval(false)
+                  void run(async () => {
+                    await vault().remove(true)
+                    reset()
+                    setMessage('已删除云端金库，本机数据保持不变。')
+                  })
+                }}
+              >
+                永久删除云端加密包
+              </OpticalButton>
+            </>
+          }
+        >
+          <p>
+            将永久删除当前统一账户的整份云端加密包，包括本次未勾选的会话。仅删除刚验证过的版本，本机内容保留。需要备份时请先导出。
+          </p>
+        </ModalDrawer>
+      )}
       <details className="account-access">
         <summary>自托管 HTTPS 端点</summary>
         <div className="stack">
@@ -365,6 +557,9 @@ function SyncControls({ storage }: { storage: Storage }) {
                       } else if (copy.kind === 'instructions') {
                         localStorage.setItem(instructionsKey, JSON.stringify(copy.data))
                         window.dispatchEvent(new Event('astelume:personal'))
+                      } else if (copy.kind === 'favorites' || copy.kind === 'reasoning') {
+                        applyPreference(ws, copy.kind, copy.data)
+                        window.dispatchEvent(new Event('astelume:preferences'))
                       } else localStorage.setItem(modelPreferenceKey, JSON.stringify(copy.data))
                       setMessage('已应用偏好副本')
                     } catch {
@@ -379,12 +574,13 @@ function SyncControls({ storage }: { storage: Storage }) {
           </div>
         </details>
       )}
-      {(password || bearer) && (
+      {(password || bearer || token) && (
         <OpticalButton
           variant="ghost"
           disabled={busy || !!pending}
           onClick={() => {
             setPassword('')
+            setToken('')
             setBearer('')
             reset()
           }}

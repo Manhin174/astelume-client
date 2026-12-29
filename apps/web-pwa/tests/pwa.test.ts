@@ -115,8 +115,8 @@ it('reports the release to its own PWA window without touching account or render
   expect(postMessage).not.toHaveBeenCalled()
   send(origin + '/client/#settings')
   expect(postMessage).toHaveBeenCalledExactlyOnceWith({
-    version: '0.5.0',
-    cache: expect.stringMatching(/^astelume-ui-0\.5\.0-/),
+    version: '0.6.0',
+    cache: expect.stringMatching(/^astelume-ui-0\.6\.0-/),
   })
 })
 it('proxies only the exact configured first-party origin in development', async () => {

@@ -1,4 +1,5 @@
-//! Session-only read grants. Only a native directory picker can mint an opaque
+//! Session-only grants, read-only unless the workspace picker is explicitly used.
+//! Only a native directory picker can mint an opaque
 //! handle. The webview never supplies a root or receives an absolute path.
 use crate::backups::Result;
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
@@ -12,19 +13,23 @@ use std::{
 };
 
 const DENIED: &str = "无法读取此文件，请重新选择目录并检查忽略规则";
-const LIMIT: u64 = 512 * 1024;
+pub(crate) const LIMIT: u64 = 512 * 1024;
 const MAX_FILES: usize = 5000;
 const MAX_VISITED: usize = 20000;
 
-#[derive(Default)]
-pub struct Folders(Mutex<HashMap<String, Grant>>);
-struct Grant {
-    root: PathBuf,
-    files: BTreeSet<String>,
+#[derive(Default, Clone)]
+pub struct Folders(std::sync::Arc<Mutex<HashMap<String, Grant>>>);
+#[derive(Clone)]
+pub(crate) struct Grant {
+    pub(crate) root: PathBuf,
+    pub(crate) files: BTreeSet<String>,
+    workspace: bool,
+    _held: Option<std::sync::Arc<fs::File>>,
 }
 #[derive(Serialize)]
 pub struct Mount {
-    id: String,
+    pub(crate) id: String,
+    workspace: bool,
     name: String,
     files: Vec<String>,
     truncated: bool,
@@ -32,7 +37,45 @@ pub struct Mount {
 
 fn excluded(name: &str) -> bool {
     let n = name.trim_end_matches([' ', '.']).to_lowercase();
+    let stem = n.split('.').next().unwrap_or_default().trim_end();
     n.is_empty()
+        || name.ends_with([' ', '.'])
+        || name.contains(['<', '>', '"', '|', '?', '*'])
+        || matches!(stem, "con" | "nul" | "prn" | "aux" | "conin$" | "conout$")
+        || stem
+            .strip_prefix("com")
+            .or_else(|| stem.strip_prefix("lpt"))
+            .is_some_and(|n| {
+                matches!(
+                    n,
+                    "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            })
+        || n.starts_with(".astelume-edit-")
+        || matches!(
+            n.as_str(),
+            "credentials"
+                | "passwords"
+                | "secrets"
+                | "secret"
+                | ".secret"
+                | ".git-credentials"
+                | ".docker"
+                | ".kube"
+                | ".azure"
+                | ".configstore"
+        )
+        || n.starts_with("secret.")
+        || n.starts_with("password.")
+        || n.starts_with("passwords.")
+        || n.ends_with(".secret")
+        || n.starts_with(".secrets")
+        || n.starts_with("secrets.")
+        || n.starts_with("credentials.")
+        || n.ends_with(".keystore")
+        || n.ends_with(".jks")
+        || n.ends_with(".ppk")
+        || n.ends_with(".kdbx")
         || n.starts_with(".env")
         || n.starts_with("id_rsa")
         || n.starts_with("id_ed25519")
@@ -52,6 +95,7 @@ fn excluded(name: &str) -> bool {
                 | ".netrc"
                 | ".pypirc"
                 | "node_modules"
+                | "workspace_snapshots"
                 | "credentials.json"
                 | "id_dsa"
                 | "id_ecdsa"
@@ -61,7 +105,7 @@ fn excluded(name: &str) -> bool {
             .chars()
             .any(|c| c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
 }
-fn metadata(path: &Path) -> Result<fs::Metadata> {
+pub(crate) fn metadata(path: &Path) -> Result<fs::Metadata> {
     let meta = path.symlink_metadata().map_err(|_| DENIED)?;
     if meta.file_type().is_symlink() {
         return Err(DENIED);
@@ -75,12 +119,28 @@ fn metadata(path: &Path) -> Result<fs::Metadata> {
     }
     Ok(meta)
 }
-fn text(path: &Path) -> Result<String> {
+pub(crate) fn text(path: &Path) -> Result<String> {
+    let data = read_validated(path, LIMIT)?;
+    validate_text(&data)?;
+    Ok(data)
+}
+pub(crate) fn read_validated(path: &Path, limit: u64) -> Result<String> {
     let meta = metadata(path)?;
-    if !meta.is_file() || meta.len() > LIMIT {
+    if !meta.is_file() || meta.len() > limit {
         return Err(DENIED);
     }
     let file = fs::File::open(path).map_err(|_| DENIED)?;
+    verify_handle(path, &file, &meta)?;
+    let mut data = String::new();
+    file.take(limit + 1)
+        .read_to_string(&mut data)
+        .map_err(|_| DENIED)?;
+    if data.len() as u64 > limit {
+        return Err(DENIED);
+    }
+    Ok(data)
+}
+pub(crate) fn verify_handle(path: &Path, file: &fs::File, _meta: &fs::Metadata) -> Result<()> {
     // Verify the object opened, including swaps between enumeration and use.
     #[cfg(windows)]
     {
@@ -111,17 +171,16 @@ fn text(path: &Path) -> Result<String> {
         use std::os::unix::fs::MetadataExt;
         let actual = file.metadata().map_err(|_| DENIED)?;
         if actual.nlink() != 1
-            || actual.dev() != meta.dev()
-            || actual.ino() != meta.ino()
+            || actual.dev() != _meta.dev()
+            || actual.ino() != _meta.ino()
             || path.canonicalize().map_err(|_| DENIED)? != path
         {
             return Err(DENIED);
         }
     }
-    let mut data = String::new();
-    file.take(LIMIT + 1)
-        .read_to_string(&mut data)
-        .map_err(|_| DENIED)?;
+    Ok(())
+}
+pub(crate) fn validate_text(data: &str) -> Result<()> {
     if data.len() as u64 > LIMIT
         || data
             .chars()
@@ -129,7 +188,7 @@ fn text(path: &Path) -> Result<String> {
     {
         return Err(DENIED);
     }
-    Ok(data)
+    Ok(())
 }
 fn rules(dir: &Path) -> Result<Gitignore> {
     let mut builder = GitignoreBuilder::new(dir);
@@ -207,8 +266,130 @@ impl Scan {
         Ok(())
     }
 }
+// On Windows the handle denies directory replacement for the duration of the grant
+// or transaction. Do not follow junctions opened between metadata checks.
+pub(crate) fn hold_directory(path: &Path) -> Result<fs::File> {
+    if !metadata(path)?.is_dir() || path.canonicalize().map_err(|_| DENIED)? != path {
+        return Err(DENIED);
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ,
+            FILE_SHARE_WRITE,
+        };
+        options
+            .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
+    }
+    let file = options.open(path).map_err(|_| DENIED)?;
+    if !metadata(path)?.is_dir()
+        || !file.metadata().map_err(|_| DENIED)?.is_dir()
+        || path.canonicalize().map_err(|_| DENIED)? != path
+    {
+        return Err(DENIED);
+    }
+    Ok(file)
+}
+impl Grant {
+    pub(crate) fn verify(&self) -> Result<()> {
+        if !metadata(&self.root)?.is_dir()
+            || self.root.canonicalize().map_err(|_| DENIED)? != self.root
+        {
+            return Err(DENIED);
+        }
+        #[cfg(unix)]
+        if let Some(file) = &self._held {
+            use std::os::unix::fs::MetadataExt;
+            let before = file.metadata().map_err(|_| DENIED)?;
+            let now = metadata(&self.root)?;
+            if before.dev() != now.dev() || before.ino() != now.ino() {
+                return Err(DENIED);
+            }
+        }
+        Ok(())
+    }
+    pub(crate) fn resolve(&self, rel: &str, allow_missing: bool) -> Result<PathBuf> {
+        self.verify()?;
+        if rel.len() > 1024 || rel.split('/').count() > 32 {
+            return Err(DENIED);
+        }
+        let mut path = self.root.clone();
+        let mut stack = Vec::new();
+        let mut missing = false;
+        let mut parts = rel.split('/').peekable();
+        while let Some(part) = parts.next() {
+            if excluded(part) {
+                return Err(DENIED);
+            }
+            if !missing {
+                stack.push(rules(&path)?);
+            }
+            path.push(part);
+            let is_dir = parts.peek().is_some();
+            if !allowed(&stack, &path, is_dir) {
+                return Err(DENIED);
+            }
+            if is_dir && !missing {
+                match path.symlink_metadata() {
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound && allow_missing => {
+                        missing = true
+                    }
+                    Ok(_)
+                        if metadata(&path)?.is_dir()
+                            && path.canonicalize().map_err(|_| DENIED)? == path => {}
+                    _ => return Err(DENIED),
+                }
+            }
+        }
+        Ok(path)
+    }
+    pub(crate) fn read(&self, rel: &str) -> Result<String> {
+        if !self.files.contains(rel) {
+            return Err(DENIED);
+        }
+        text(&self.resolve(rel, false)?)
+    }
+}
 impl Folders {
+    pub(crate) fn workspace(&self, id: &str) -> Result<Grant> {
+        let grant = self
+            .0
+            .lock()
+            .map_err(|_| DENIED)?
+            .get(id)
+            .filter(|g| g.workspace)
+            .cloned()
+            .ok_or("请先通过工作区选择器授权目录")?;
+        grant.verify()?;
+        Ok(grant)
+    }
+    pub(crate) fn active(&self, id: &str) -> bool {
+        self.0
+            .lock()
+            .is_ok_and(|grants| grants.get(id).is_some_and(|g| g.workspace))
+    }
+    pub(crate) fn refresh(&self, id: &str, changes: &[(String, bool)]) {
+        if let Ok(mut grants) = self.0.lock() {
+            if let Some(grant) = grants.get_mut(id) {
+                for (name, present) in changes {
+                    if *present {
+                        grant.files.insert(name.clone());
+                    } else {
+                        grant.files.remove(name);
+                    }
+                }
+            }
+        }
+    }
+    #[cfg(test)]
     fn grant(&self, path: &Path) -> Result<Mount> {
+        self.grant_mode(path, false)
+    }
+    pub(crate) fn grant_mode(&self, path: &Path, workspace: bool) -> Result<Mount> {
         // Do not trigger an SMB lookup for a network picker result.
         #[cfg(windows)]
         if !matches!(path.components().next(),Some(std::path::Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::VerbatimDisk(_)|std::path::Prefix::Disk(_)))
@@ -231,6 +412,9 @@ impl Folders {
         {
             return Err(DENIED);
         }
+        if workspace && root.components().any(|p| matches!(p, std::path::Component::Normal(name) if name.to_str().is_none_or(excluded))) {
+            return Err(DENIED);
+        }
         let name = root
             .file_name()
             .ok_or(DENIED)?
@@ -240,6 +424,12 @@ impl Folders {
             grant: Grant {
                 root: root.clone(),
                 files: BTreeSet::new(),
+                workspace,
+                _held: if workspace {
+                    Some(std::sync::Arc::new(hold_directory(&root)?))
+                } else {
+                    None
+                },
             },
             visited: 0,
             bytes: 0,
@@ -255,6 +445,7 @@ impl Folders {
         grants.insert(id.clone(), scan.grant);
         Ok(Mount {
             id,
+            workspace,
             name,
             files,
             truncated: scan.truncated,
@@ -262,48 +453,37 @@ impl Folders {
     }
     fn read(&self, id: &str, rel: &str) -> Result<String> {
         let grants = self.0.lock().map_err(|_| DENIED)?;
-        let grant = grants
-            .get(id)
-            .filter(|g| g.files.contains(rel))
-            .ok_or(DENIED)?;
-        let mut dir = grant.root.clone();
-        let mut stack = Vec::new();
-        let mut parts = rel.split('/').peekable();
-        for part in std::iter::from_fn(|| parts.next().map(|p| (p, parts.peek().is_some()))) {
-            if !metadata(&dir)?.is_dir() || excluded(part.0) {
-                return Err(DENIED);
-            }
-            stack.push(rules(&dir)?);
-            dir.push(part.0);
-            if !allowed(&stack, &dir, part.1) {
-                return Err(DENIED);
-            }
-        }
-        text(&dir)
+        grants.get(id).ok_or(DENIED)?.read(rel)
     }
 }
 #[tauri::command]
 pub async fn astelume_folder_mount(
     app: tauri::AppHandle,
+    workspace: Option<bool>,
     state: tauri::State<'_, Folders>,
 ) -> Result<Option<Mount>> {
     #[cfg(desktop)]
     {
         use tauri_plugin_dialog::DialogExt;
+        let workspace = workspace.unwrap_or(false);
         let dir = tauri::async_runtime::spawn_blocking(move || {
             app.dialog()
                 .file()
-                .set_title("选择只读目录")
+                .set_title(if workspace {
+                    "授权工作区 · 可在逐次确认后写入和运行检查"
+                } else {
+                    "选择只读目录"
+                })
                 .blocking_pick_folder()
         })
         .await
         .map_err(|_| DENIED)?;
-        dir.map(|d| state.grant(&d.into_path().map_err(|_| DENIED)?))
+        dir.map(|d| state.grant_mode(&d.into_path().map_err(|_| DENIED)?, workspace))
             .transpose()
     }
     #[cfg(not(desktop))]
     {
-        let _ = (app, state);
+        let _ = (app, state, workspace);
         Err(DENIED)
     }
 }

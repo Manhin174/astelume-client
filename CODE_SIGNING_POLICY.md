@@ -57,14 +57,14 @@ the complete SHA-256 with the matching filename before extracting or running it.
 
 ```powershell
 Get-Content .\SHA256SUMS.txt
-Get-FileHash .\Astelume_0.5.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Astelume_0.6.0_x64-setup.exe -Algorithm SHA256
 ```
 
 For a signed release, check the installer or the extracted executable in
 its directory. Expect `Valid` and the SignPath Foundation publisher.
 
 ```powershell
-Get-AuthenticodeSignature .\Astelume_0.5.0_x64-setup.exe | Format-List Status,SignerCertificate
+Get-AuthenticodeSignature .\Astelume_0.6.0_x64-setup.exe | Format-List Status,SignerCertificate
 Get-AuthenticodeSignature .\astelume.exe | Format-List Status,SignerCertificate
 Get-AuthenticodeSignature .\remote-host.exe | Format-List Status,SignerCertificate
 ```

@@ -8,6 +8,43 @@
   margin: -3px 28px 3px;
   min-width: 0;
 }
+.studio-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 32px;
+  border-radius: var(--pill);
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  gap: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.studio-trigger:is(:hover, :focus-visible) {
+  background: var(--tint);
+  color: var(--tint-ink);
+  border-color: var(--action);
+}
+.studio-trigger svg {
+  color: var(--action);
+}
+@container chat (max-width:900px) {
+  .studio-trigger {
+    padding: 4px;
+  }
+  .studio-trigger span {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .studio-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 .spend-bar,
 .arena-trigger,
 .budget-progress {
@@ -107,11 +144,19 @@
   }
 }
 @container chat (max-width:540px) {
-  .workbench-status {
-    flex-wrap: wrap;
+  .workbench-status:not(:has(.arena-controls)) {
+    gap: 4px;
   }
-  .spend-bar {
-    max-width: calc(100% - 145px);
+  .workbench-status:not(:has(.arena-controls)) .spend-bar {
+    container: spend / inline-size;
+    flex: 1 1 44px;
+    min-width: 44px;
+    max-width: 230px;
+  }
+  .workbench-status > .arena-trigger {
+    min-width: 44px;
+    justify-content: center;
+    padding: 4px;
   }
   .spend-bar .spend-token {
     flex: none;
@@ -124,6 +169,21 @@
   }
   .spend-amount b {
     font-size: 12px;
+  }
+}
+@container spend (max-width:160px) {
+  .spend-bar .spend-token,
+  .spend-bar > svg:last-child {
+    display: none;
+  }
+}
+@container spend (max-width:64px) {
+  .spend-bar .spend-amount {
+    clip-path: inset(50%);
+    position: absolute;
+  }
+  .spend-bar > svg:first-child {
+    margin: auto;
   }
 }
 @container chat (max-width:365px) {
@@ -150,4 +210,25 @@
 }
 [data-keyboard] .workbench-status {
   display: none;
+}
+.workbench-status :is(.spend-bar, .arena-trigger, .studio-trigger),
+.budget-progress {
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-1);
+  transition:
+    border-color 190ms,
+    background-color 180ms,
+    transform 220ms var(--opt-spring-snappy);
+  font-variant-numeric: tabular-nums;
+}
+.spend-bar {
+  background: linear-gradient(110deg, var(--panel), var(--inset));
+}
+.workbench-status :is(.spend-bar, .arena-trigger) svg:last-child {
+  transition: transform 240ms var(--opt-spring-snappy);
+}
+.workbench-status
+  :is(.spend-bar, .arena-trigger, .studio-trigger):is(:hover, [aria-expanded='true']) {
+  box-shadow:
+    var(--opt-glass-lines),
+    0 4px 12px -6px color-mix(in srgb, var(--action) 32%, transparent);
 }

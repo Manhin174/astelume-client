@@ -40,6 +40,8 @@ const aliases: Record<string, ArtifactKind> = {
   md: 'markdown',
   mmd: 'mermaid',
   patch: 'diff',
+  udiff: 'diff',
+  'unified-diff': 'diff',
 }
 export function artifactKind(lang: string, source: string): ArtifactKind | undefined {
   const key = lang.toLowerCase()

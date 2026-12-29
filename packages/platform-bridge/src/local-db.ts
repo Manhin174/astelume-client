@@ -20,7 +20,8 @@ import type {
   LocalDb,
 } from './types'
 
-export const schemaVersion = 3
+// v5 adds optional edges to JSON payloads. v2–v4 rows, vault and jobs stay in place.
+export const schemaVersion = 5
 export const CONFLICT = 'revision_conflict'
 const names = { system: '系统', assistant: '助手', user: '我' }
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -80,7 +81,7 @@ export function validMetadata(v: unknown): v is ConversationMetadata {
     typeof v.systemPrompt === 'string' &&
     (v.source === 'live' || v.source === 'demo') &&
     (v.gateway === undefined || typeof v.gateway === 'string') &&
-    v.schemaVersion === 2 &&
+    (v.schemaVersion === 2 || v.schemaVersion === 3 || v.schemaVersion === 4) &&
     typeof v.revision === 'number' &&
     Number.isSafeInteger(v.revision) &&
     v.revision >= 0 &&
@@ -89,7 +90,9 @@ export function validMetadata(v: unknown): v is ConversationMetadata {
       (Array.isArray(v.extraLanes) && v.extraLanes.length <= 2 && v.extraLanes.every(lane))) &&
     (v.pipeline === undefined || validPipeline(v.pipeline)) &&
     (v.judge === undefined || lane(v.judge)) &&
-    [v.projectId, v.parentId, v.parentMessageId].every((s) => s === undefined || id(s)) &&
+    [v.projectId, v.parentId, v.parentMessageId, v.branchRootId].every(
+      (s) => s === undefined || id(s),
+    ) &&
     [v.starred, v.pinned, v.includeMemory].every(
       (s) => s === undefined || typeof s === 'boolean',
     ) &&
@@ -118,6 +121,14 @@ export function validMessage(v: unknown): v is ChatMessage {
     object(v) &&
     id(v.id) &&
     (v.role === 'user' || v.role === 'assistant' || v.role === 'system') &&
+    (v.parentId === undefined || (id(v.parentId) && v.parentId !== v.id)) &&
+    (v.branchId === undefined || id(v.branchId)) &&
+    (v.siblingBranchIds === undefined ||
+      (Array.isArray(v.siblingBranchIds) &&
+        v.siblingBranchIds.length <= 256 &&
+        v.siblingBranchIds.every(id) &&
+        (!v.branchId || !v.siblingBranchIds.includes(v.branchId)) &&
+        new Set(v.siblingBranchIds).size === v.siblingBranchIds.length)) &&
     (v.attachments === undefined ||
       (v.role === 'user' &&
         Array.isArray(v.attachments) &&
@@ -152,17 +163,41 @@ export function validMessage(v: unknown): v is ChatMessage {
     validReply(v)
   )
 }
+function validCost(cost: unknown) {
+  return (
+    cost === undefined ||
+    (object(cost) &&
+      typeof cost.total === 'number' &&
+      Number.isFinite(cost.total) &&
+      cost.total >= 0 &&
+      typeof cost.minimum === 'boolean' &&
+      (cost.currency === 'CNY' || cost.currency === 'USD'))
+  )
+}
 function validReply(v: unknown) {
   return (
     object(v) &&
     (v.route === undefined || lane(v.route)) &&
-    (v.cost === undefined ||
-      (object(v.cost) &&
-        typeof v.cost.total === 'number' &&
-        Number.isFinite(v.cost.total) &&
-        v.cost.total >= 0 &&
-        typeof v.cost.minimum === 'boolean' &&
-        (v.cost.currency === 'CNY' || v.cost.currency === 'USD'))) &&
+    validCost(v.cost) &&
+    (v.priorStages === undefined ||
+      (Array.isArray(v.priorStages) &&
+        v.priorStages.length <= 4 &&
+        v.priorStages.every(
+          (s) =>
+            object(s) &&
+            typeof s.model === 'string' &&
+            !!s.model &&
+            typeof s.usageEstimated === 'boolean' &&
+            validCost(s.cost) &&
+            object(s.usage) &&
+            Object.values(s.usage).every(
+              (n) =>
+                n === undefined || (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0),
+            ) &&
+            Object.keys(s).every((key) =>
+              ['model', 'usage', 'usageEstimated', 'cost'].includes(key),
+            ),
+        ))) &&
     (v.passages === undefined ||
       (Array.isArray(v.passages) &&
         v.passages.length <= 8 &&
@@ -270,6 +305,7 @@ export function summary({
   starred,
   parentId,
   parentMessageId,
+  branchRootId,
 }: ConversationSummary): ConversationSummary {
   return {
     id,
@@ -284,6 +320,7 @@ export function summary({
     starred,
     parentId,
     parentMessageId,
+    branchRootId,
   }
 }
 export function historyPage(items: ConversationSummary[], limit: number): HistoryPage {

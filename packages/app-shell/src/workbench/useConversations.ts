@@ -286,7 +286,7 @@ export function useConversations(visible: boolean) {
     if (lane.group) pref.rememberGroup(lane.model, lane.group)
     if (primary) savePreference(prefKey, { model: lane.model, protocol: lane.protocol })
   }
-  function configure(index: LaneIndex, patch: Partial<LaneSettings>) {
+  function configure(index: LaneIndex, patch: Partial<LaneSettings>, pickedLevel?: string) {
     const pipeline = current.pipeline
     const prior =
       index === 'judge'
@@ -297,11 +297,16 @@ export function useConversations(visible: boolean) {
     if (!prior) return
     const lane = { ...prior, ...patch }
     const cap = capability(lane)
-    if (prior.protocol !== lane.protocol || prior.model !== lane.model)
+    // A deliberate selection in the picker overrides remembered settings only
+    // after the user confirms a group. Rebind against the destination protocol.
+    const preset = reasoning.preset(lane.model)
+    const choice =
+      pickedLevel && cap.supported && availableLevels(cap, preset).includes(pickedLevel)
+    if (choice) lane.reasoning = levelIntent(cap, pickedLevel, preset)
+    else if (pickedLevel || prior.protocol !== lane.protocol || prior.model !== lane.model)
       lane.reasoning = reasoning.restore(lane.model, cap)
-    else if (
-      patch.reasoning &&
-      !patch.model &&
+    if (
+      (choice || (patch.reasoning && !patch.model && prior.protocol === lane.protocol)) &&
       safe(lane) &&
       (lane.reasoning.mode !== 'budget' ||
         (lane.reasoning.tokens >= 1024 &&
@@ -480,6 +485,7 @@ export function useConversations(visible: boolean) {
     previous?: string,
     preflight = false,
     onStart?: (id: string) => void,
+    allowTools = true,
   ) {
     if (
       !plans.length ||
@@ -529,7 +535,14 @@ export function useConversations(visible: boolean) {
         (!entry || !hasVision(entry))
       )
         throw new Error(req.model + ' 未标注视觉能力，请改用视觉模型')
-      if (c.id === current.id && plans.length === 1 && !a.stage && !a.judge && tools.choices.length)
+      if (
+        allowTools &&
+        c.id === current.id &&
+        plans.length === 1 &&
+        !a.stage &&
+        !a.judge &&
+        tools.choices.length
+      )
         req.tools = tools.definitions()
       if (!safe(a)) throw new Error('请移除消息中的会话凭据')
       if (req.reasoning.mode === 'custom') {
@@ -612,6 +625,12 @@ export function useConversations(visible: boolean) {
         messages.splice(index + 1, 0, a)
       } else messages.push(a)
     }
+    // Give each new node an edge on its own path. A judge or an Arena
+    // channel is a child of the prompt, never of a competing answer.
+    for (const m of [...inserted, ...updated]) {
+      m.branchId = c.id
+      m.parentId ??= m.comparisonId ?? messages[messages.indexOf(m) - 1]?.id
+    }
     const conversation = { ...c, messages, updatedAt: now() }
     store.start(conversation)
     void runTurn(store, gateway, notify, {
@@ -643,6 +662,7 @@ export function useConversations(visible: boolean) {
     matches: Match[] = [],
     phase: 'preflight' | 'send' = 'send',
     onStart?: (id: string) => void,
+    allowTools = true,
   ) {
     return attempt(() => {
       if (!text.trim() && !attachments.length) return false
@@ -650,6 +670,7 @@ export function useConversations(visible: boolean) {
       const user: ChatMessage = {
         id: uuid(),
         role: 'user',
+        ...(base.parentId && !base.revision ? { siblingBranchIds: [base.parentId] } : {}),
         content: text.trim(),
         createdAt: now(),
         source,
@@ -679,7 +700,29 @@ export function useConversations(visible: boolean) {
         }
         return { answer: a, request: req }
       })
-      return launch(c, plans, controller, [user], undefined, phase === 'preflight', onStart)
+      return launch(
+        c,
+        plans,
+        controller,
+        [user],
+        undefined,
+        phase === 'preflight',
+        onStart,
+        allowTools,
+      )
+    })
+  }
+  function answerFork(m: ChatMessage) {
+    return attempt(() => {
+      if (current.messages.at(-1)?.id !== m.id || m.role !== 'user' || mode !== 'single')
+        return false
+      const controller = new AbortController()
+      const lane = laneOf(current)
+      return launch(
+        current,
+        [{ answer: answer(lane), request: request(current, lane, controller.signal) }],
+        controller,
+      )
     })
   }
   function judge(
@@ -893,7 +936,17 @@ export function useConversations(visible: boolean) {
     change({ messages: current.messages.map((a) => (a.id === m.id ? next : a)) }, [next])
   }
   function removeMessage(id: string) {
-    change({ messages: current.messages.filter((m) => m.id !== id) }, [], [id])
+    const parent = current.messages.find((m) => m.id === id)?.parentId
+    const updated: ChatMessage[] = []
+    const messages = current.messages
+      .filter((m) => m.id !== id)
+      .map((m) => {
+        if (m.parentId !== id) return m
+        const next = { ...m, parentId: parent }
+        updated.push(next)
+        return next
+      })
+    change({ messages }, updated, [id])
   }
   const targets: LaneSettings[] = current.pipeline?.nodes ?? lanes
   function chooseVision() {
@@ -946,6 +999,7 @@ export function useConversations(visible: boolean) {
     deleteProject,
     projectPrompt,
     send,
+    answerFork,
     judge,
     edit,
     adopt,

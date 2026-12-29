@@ -5,6 +5,16 @@
   gap: var(--gap);
   overflow-wrap: anywhere;
 }
+.studio-grid > :is(.studio-form, .studio-results) {
+  min-width: 0;
+  border-radius: var(--opt-radius-bento);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tint) 36%, var(--panel)),
+    var(--panel) 38%
+  );
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-1);
+}
 .studio-grid .section-title {
   margin: 0;
 }
@@ -56,17 +66,27 @@
   padding: 56px 12px;
   color: var(--muted);
   border-radius: 16px;
-  border: 1px dashed var(--line);
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--opt-aurora-iris) 10%, transparent),
+      transparent 80%
+    ),
+    var(--bg);
+  border: 1px dashed color-mix(in srgb, var(--action) 26%, var(--line));
   font-size: 13px;
 }
 .studio-grid h3 {
   font-size: 15px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--text);
 }
 .studio-task {
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
+  border: 1px solid var(--line);
+  background: var(--opt-floating);
+  padding: clamp(9px, 1.2vw, 16px);
+  border-radius: var(--radius);
+  box-shadow: var(--opt-glass-lines), var(--soft-shadow);
   gap: 12px;
 }
 .studio-task progress {
@@ -399,4 +419,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+/* Keep form controls anchored while editing or positioning an open popover. */
+[data-motion='full']
+  .studio-form.opt-spotlight:has(:is(input, textarea):focus, .opt-select[aria-expanded='true']) {
+  transform: none;
 }

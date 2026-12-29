@@ -23,6 +23,27 @@ for (const icon of manifest.icons) {
 }
 assert(!sw.includes('__ASSETS__') && !sw.includes('__BUILD_ID__') && !sw.includes('__BASE_PATH__'))
 const html = await readFile(path + 'index.html', 'utf8')
+// All three entries must load the same local, blocking preference reader before React.
+let firstPaint
+for (const [dir, page, prefix] of [
+  [path, 'index.html', base],
+  ['apps/tauri-app/dist/', 'index.html', '/'],
+  ['apps/tauri-app/dist/', 'quick.html', '/'],
+]) {
+  const target = dir === path ? html : await readFile(dir + page, 'utf8')
+  const bootstrap = target.match(
+    /<script src="([^"]*?)(assets\/appearance-init-[\w-]+\.js)" referrerpolicy="no-referrer"><\/script>/,
+  )
+  assert(
+    bootstrap && target.indexOf(bootstrap[0]) < target.indexOf('type="module"'),
+    'Missing first-paint appearance script in ' + dir + page,
+  )
+  assert.equal(bootstrap[1], prefix, 'First-paint script must be local to the app base')
+  const source = await readFile(dir + bootstrap[2], 'utf8')
+  assert(source.includes('astelume.motion') && source.includes('prefers-reduced-motion'))
+  firstPaint ??= source
+  assert(source === firstPaint, 'Appearance startup scripts diverged across entries')
+}
 const escapedPrefix = assetPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const entries = [...html.matchAll(new RegExp(`(?:href|src)="(${escapedPrefix}[^"]+)"`, 'g'))]
 assert(entries.length > 0 && entries.every(([, url]) => sw.includes(url)))
@@ -30,6 +51,25 @@ const cached = JSON.parse(sw.match(/const ASSETS\s*=\s*(\[[^\]]*\])/)[1])
 const optional = JSON.parse(sw.match(/const OPTIONAL\s*=\s*(\[[^\]]*\])/)[1])
 const renderers = JSON.parse(sw.match(/const RENDERERS\s*=\s*(\[[^\]]*\])/)[1])
 const chat = JSON.parse(sw.match(/const CHAT\s*=\s*(\[[^\]]*\])/)[1])
+for (const name of [
+  'Orchestrator',
+  'BranchTree',
+  'VoiceConversation',
+  'WorkspaceDiffDrawer',
+  'SyncPanel',
+  'DesktopPanel',
+]) {
+  const assets = optional.filter(
+    (url) => url.startsWith(assetPrefix + name + '-') && url.endsWith('.js'),
+  )
+  assert(
+    assets.length &&
+      assets.every(
+        (url) => !cached.includes(url) && !chat.includes(url) && !renderers.includes(url),
+      ),
+    'Flagship feature must load only on demand: ' + name,
+  )
+}
 assert(chat.some((url) => url.startsWith(assetPrefix + 'Workbench-') && url.endsWith('.js')))
 assert(
   chat.every((url) => renderers.includes(url)),

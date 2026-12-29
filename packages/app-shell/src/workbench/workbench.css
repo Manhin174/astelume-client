@@ -19,8 +19,10 @@
   border: none;
   border-right: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
   border-radius: 0;
-  background: color-mix(in srgb, var(--panel) 40%, transparent);
-  box-shadow: none;
+  background:
+    linear-gradient(178deg, color-mix(in srgb, var(--tint) 26%, transparent), transparent 40%),
+    var(--opt-glass-bg);
+  box-shadow: inset -1px 0 var(--opt-glass-rim);
 }
 .app-shell[data-page='workbench'] .compact .rail-brand {
   gap: 12px;
@@ -53,6 +55,10 @@
 .side-slot {
   flex: 0 0 var(--side);
   border-right: 1px solid var(--line);
+  background:
+    linear-gradient(163deg, color-mix(in srgb, var(--tint) 34%, transparent), transparent 36%),
+    color-mix(in srgb, var(--panel) 22%, var(--bg));
+  box-shadow: inset -1px 0 var(--opt-glass-rim);
 }
 .chat-main {
   position: relative;
@@ -75,6 +81,11 @@
 }
 .chat-heading {
   padding: 12px 22px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 55%, var(--panel)),
+    transparent
+  );
   min-height: 64px;
   flex-shrink: 0;
 }

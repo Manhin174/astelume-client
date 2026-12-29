@@ -7,8 +7,8 @@ export function workbenchChunks(id: string) {
   if (/\/node_modules\/(?:react-markdown|remark-gfm|remark-math)\//.test(id)) return 'markdown'
 }
 
-// Keep the browser's default route to three scripts: React, the shared shell,
-// and the first chat screen. The Plaza also uses account, model preference
+// Keep the browser's default route to three scripts: first-paint appearance,
+// the shell with React, and the first chat screen. The Plaza also uses account, model preference
 // and toolbar helpers, so those belong to the shell, never the chat route.
 // Only explicitly selected modules move. Rollup otherwise pulls the entire
 // re-export graph (including the optional tools) into the same manual chunk.
@@ -17,7 +17,7 @@ const shell = [
   /^\0vite\/(?:preload-helper|modulepreload-polyfill)\.js$/,
   /\/core-sdk\/src\/(?:api-client|attachments|billing-expr|bounded|catalog|collaboration|cost-estimator|dedicated|health|ledger|model-groups|network-policy|pricing-cache|pricing|privacy|reasoning-levels|reasoning|retrieval|sample-catalog|search|security|sync-policy|task-state|tokenStatus|turns)\.ts$/,
   /\/platform-bridge\/src\/(?:async-tasks|capabilities|history-store|index|jobs|local-db|project-index|sync-policy|web-storage|web)\.ts$/,
-  /\/app-shell\/src\/(?:appearance|AppShell|context|gateway|GatewayActions|ledger|Navigation|OptionalPanel|personal|profiles|routes|ShellFeedback|useSession|useTaskMonitor|knowledge\/templateVars|workbench\/(?:usePreferences|recorder))\.tsx?$/,
+  /\/app-shell\/src\/(?:appearance|appearance-state|AppShell|context|gateway|GatewayActions|ledger|Navigation|OptionalPanel|personal|profiles|routes|ShellFeedback|useSession|useTaskMonitor|knowledge\/templateVars|workbench\/(?:usePreferences|recorder))\.tsx?$/,
   /\/ui-kit\/src\/(?:AstelumePrismLogo|components|ModalDrawer|OpticalCheckbox|OpticalTooltip|Toast)\.tsx$/,
   /\/lucide-react\/dist\/esm\/(?!icons\/)/,
   /\/icons\/(?:globe|download|layout-grid|house|boxes|cable|settings|unplug|network|message-square-text|images|key-round|triangle-exclamation-point|flask-conical|monitor-smartphone|book-open|wallet|circle-question-mark|panel-left-close|panel-left-open|ellipsis|circle-x|code-xml|log-out|circle-check|info|search|arrow-up-right|loader-circle|x|chevron-down)\.mjs$/,
@@ -27,11 +27,11 @@ const chat = [
   /\/app-shell\/src\/(?:quickModels|reasoningPreferences|SessionBar)\.tsx?$/,
   /\/workbench\/(?:Composer|useConversations|Workbench|HistoryPanel|TranscriptTools|Voice|Usage|useTools|useMobile|queue|useRetrieval|paste|Threads|Companion|Persistent|sessionUsage|slashToken|useHistory|run|ModelStudio|artifacts|metrics|review|historyActions|streamUsage|fences|ReasoningCapsule)\.tsx?$/,
   /\/ui-kit\/src\/reasoning-labels\.ts$/,
-  /\/icons\/(?:bug|view|square-pen|list-ordered|pin|folder-plus|scissors|wrench|cloud-upload|square-code|paperclip|panel-right-close|folder|git-branch|menu|at-sign|sparkles)\.mjs$/,
+  /\/icons\/(?:audio-lines|bug|view|square-pen|list-ordered|pin|folder-plus|scissors|wrench|cloud-upload|square-code|paperclip|panel-right-close|folder|git-branch|menu|at-sign|sparkles)\.mjs$/,
 ]
 export function webWorkbenchChunks(id: string) {
   const common = workbenchChunks(id)
-  if (common) return common
+  if (common) return common === 'react' ? 'index' : common
   if (shell.some((rule) => rule.test(id))) return 'index'
   if (chat.some((rule) => rule.test(id))) return 'Workbench'
 }

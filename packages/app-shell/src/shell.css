@@ -11,6 +11,20 @@ body {
 [hidden] {
   display: none !important;
 }
+.offline-badge {
+  position: fixed;
+  z-index: 50;
+  inset-block-start: max(5px, env(safe-area-inset-top));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 4px 12px;
+  background: var(--opt-hint-container);
+  color: var(--opt-hint-container-ink);
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: var(--pill);
+}
 .app-shell {
   --edge: 18px;
   --rail: 64px;

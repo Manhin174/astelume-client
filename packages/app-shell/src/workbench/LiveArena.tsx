@@ -106,7 +106,7 @@ export function ArenaRoster({
                 chat={chat}
                 lane={lane}
                 prefix={'候选 ' + letter(index) + ' '}
-                onPick={(next) => chat.configure(index, next)}
+                onPick={(next, level) => chat.configure(index, next, level)}
               />
               {index >= 2 && (
                 <OpticalButton
@@ -378,7 +378,7 @@ export default function ArenaTurn({ chat, group, row, target }: Props) {
         chat={chat}
         prefix="汇总裁判"
         lane={chat.current.judge ?? laneOf(chat.current)}
-        onPick={(lane) => chat.configure('judge', lane)}
+        onPick={(lane, level) => chat.configure('judge', lane, level)}
       />
       <OpticalButton variant="tint" disabled={chat.busy} onClick={() => chat.judge(turn)}>
         {judge ? '重新汇总' : '裁判汇总'} · {complete} 路

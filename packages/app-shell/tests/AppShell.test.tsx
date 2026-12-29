@@ -221,7 +221,7 @@ it('persists theme, transparency and density, then runs a read-only probe', asyn
     fontSize: 'standard',
     reducedTransparency: true,
     reasoningNebula: true,
-    motion: 'fluid',
+    motion: 'full',
   })
   await user.click(screen.getByRole('tab', { name: '诊断与维护' }))
   await user.click(await screen.findByRole('button', { name: '运行无计费检测' }))

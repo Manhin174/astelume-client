@@ -62,6 +62,7 @@ function Toast({ item, finish }: { item: Entry; finish: Queue['finish'] }) {
     <div
       className="opt-toast"
       data-tone={tone}
+      data-paused={hover || focus}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setFocus(true)}
@@ -69,6 +70,11 @@ function Toast({ item, finish }: { item: Entry; finish: Queue['finish'] }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false)
       }}
     >
+      <i
+        className="opt-toast-progress"
+        aria-hidden
+        style={{ animationDuration: duration + 'ms' }}
+      />
       <Icon size={18} aria-hidden />
       <span role={tone === 'negative' ? 'alert' : 'status'}>{message}</span>
       {action && (

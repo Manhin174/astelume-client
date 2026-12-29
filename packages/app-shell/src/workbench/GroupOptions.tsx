@@ -101,7 +101,38 @@ export function Groups({
       fuzzyMatch(groupLabel(g) + ' ' + g.name + ' ' + g.description, query),
   )
   return (
-    <div className="group-options">
+    <div
+      className="group-options"
+      onKeyDown={(e) => {
+        if (
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.nativeEvent.isComposing ||
+          !(e.target instanceof HTMLButtonElement)
+        )
+          return
+        const buttons = Array.from(
+          e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'),
+        )
+        const at = buttons.indexOf(e.target)
+        if (at < 0) return
+        const next =
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? buttons.length - 1
+              : e.key === 'ArrowDown'
+                ? Math.min(at + 1, buttons.length - 1)
+                : e.key === 'ArrowUp'
+                  ? Math.max(0, at - 1)
+                  : undefined
+        if (next === undefined) return
+        e.preventDefault()
+        e.stopPropagation()
+        buttons[next]?.focus()
+      }}
+    >
       {!groups.length && (
         <p className="signal">此模型与当前密钥的绑定分组不匹配，请更换模型或密钥。</p>
       )}
@@ -121,7 +152,9 @@ export function Groups({
             <span className="mono">{g.name === 'auto' ? 'auto' : ratio(g) || '倍率待确认'}</span>
             {value === g.name ? <Check size={16} /> : <ChevronRight size={15} />}
           </span>
-          <small>{g.name === 'auto' ? '智能降级 · 按实际命中分组计价' : prices(g)}</small>
+          <small className="group-price">
+            {g.name === 'auto' ? '智能降级 · 按实际命中分组计价' : prices(g)}
+          </small>
           <GroupHealth chat={chat} name={g.name} />
           {!compact && g.description && <small>{g.description}</small>}
           {!compact && (
@@ -252,6 +285,14 @@ export default function QuickGroup({
           autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.key !== 'ArrowDown') return
+            const first = popover.current?.querySelector<HTMLButtonElement>('button:enabled')
+            if (first) {
+              e.preventDefault()
+              first.focus()
+            }
+          }}
         />
       </label>
       <strong className="quick-current">{model}</strong>

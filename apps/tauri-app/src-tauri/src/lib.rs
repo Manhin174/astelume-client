@@ -3,8 +3,10 @@ mod companion;
 mod db;
 mod desktop;
 mod folders;
+mod hub_sync;
 mod integrators;
 mod webpage;
+mod workspace_edit;
 #[cfg(desktop)]
 pub use integrators::handle_tool_request;
 mod job;
@@ -36,6 +38,7 @@ pub fn run() {
         .manage(quick::QuickState::default())
         .manage(xboard::sync::SyncState::launch())
         .manage(folders::Folders::default())
+        .manage(desktop::UpdateState::default())
         .manage(remote::RemoteState::default())
         .on_window_event(|window, event| {
             if window.label() == "quick-ask" && matches!(event, tauri::WindowEvent::Destroyed) {
@@ -48,6 +51,9 @@ pub fn run() {
             keyring::init()?;
             app.manage(network::Network::open(
                 app.path().app_local_data_dir()?.join("network"),
+            ));
+            app.manage(workspace_edit::Workspace::new(
+                app.path().app_local_data_dir()?.join("workspace_snapshots"),
             ));
             app.manage(db::Database::open(&app.path().app_data_dir()?)?);
             #[cfg(desktop)]
@@ -70,6 +76,16 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             keyring::astelume_primary_profile,
+            workspace_edit::astelume_workspace_search,
+            workspace_edit::astelume_workspace_apply_patch,
+            workspace_edit::astelume_workspace_rollback,
+            workspace_edit::astelume_workspace_snapshots,
+            workspace_edit::astelume_workspace_run_check,
+            workspace_edit::astelume_workspace_cancel_check,
+            desktop::astelume_download_update,
+            desktop::astelume_launch_installer,
+            hub_sync::astelume_sync_token,
+            hub_sync::astelume_sync_vault,
             webpage::astelume_webpage,
             folders::astelume_folder_mount,
             folders::astelume_folder_read,

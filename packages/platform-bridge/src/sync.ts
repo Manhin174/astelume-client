@@ -1,4 +1,5 @@
 import {
+  DEFAULT_GATEWAY,
   boundedBytes,
   decryptSync,
   encryptSync,
@@ -7,6 +8,9 @@ import {
   networkPolicy,
   portableData,
   recordKey,
+  reasoningLevels,
+  safePreferenceLabel,
+  safeReasoningWord,
   syncRecord,
   verifySyncSnapshot,
   type ConversationScope,
@@ -24,7 +28,7 @@ import {
   instructionsKey,
 } from './sync-policy'
 import type { Knowledge } from './capabilities'
-import type { LocalDb } from './types'
+import type { LocalDb, NativeHubSync, HubVaultResponse } from './types'
 import { scopeKey } from './local-db'
 
 const stale = '当前工作区已变化，请重新导入或拉取后核对'
@@ -39,9 +43,59 @@ export interface SyncWorkspace {
   db: LocalDb
   knowledge: Knowledge
   storage: Storage
+  account?: string | number
   scope: ConversationScope
   appearance: () => PortableAppearance
   setAppearance: (appearance: PortableAppearance) => boolean
+}
+const reasoningKey = 'astelume.reasoning.memory.v1'
+function favoritesKey(ws: Pick<SyncWorkspace, 'scope' | 'account'>) {
+  return (
+    'astelume.workbench.v4.' +
+    (ws.scope.source === 'demo' ? 'demo' : ws.scope.gateway + '#' + (ws.account ?? 'manual')) +
+    '.stars'
+  )
+}
+const standardLevels: ReadonlySet<string> = new Set(reasoningLevels)
+function readPortablePreference(ws: SyncWorkspace, kind: 'favorites' | 'reasoning') {
+  const raw = ws.storage.getItem(kind === 'favorites' ? favoritesKey(ws) : reasoningKey)
+  if (raw === null) return null
+  const value = JSON.parse(raw)
+  if (kind === 'favorites') return { models: value }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(stale)
+  const values = Object.entries(value)
+    .flatMap(([model, level]) => {
+      if (typeof level !== 'number' && (typeof level !== 'string' || !standardLevels.has(level)))
+        return []
+      return [{ model, level }]
+    })
+    .sort((a, b) => (a.model < b.model ? -1 : 1))
+  return values.length ? { values } : null
+}
+export function applyPreference(
+  ws: Pick<SyncWorkspace, 'scope' | 'account' | 'storage'>,
+  kind: 'favorites' | 'reasoning',
+  data: unknown,
+) {
+  const key = kind === 'favorites' ? favoritesKey(ws) : reasoningKey
+  const safe = data === null ? null : portableData(kind, data)
+  if (kind === 'favorites') {
+    if (!safe) ws.storage.removeItem(key)
+    else if ('models' in safe) ws.storage.setItem(key, JSON.stringify(safe.models))
+    else throw new Error(stale)
+    return
+  }
+  // Never transmit extension settings or erase those for unrelated local models.
+  const local = JSON.parse(ws.storage.getItem(key) ?? '{}')
+  if (!local || typeof local !== 'object' || Array.isArray(local)) throw new Error(stale)
+  const preserved = Object.entries(local).filter(
+    ([model, level]) =>
+      safePreferenceLabel(model) && safeReasoningWord(level) && !standardLevels.has(level),
+  )
+  if (safe && !('values' in safe)) throw new Error(stale)
+  const entries = [...preserved, ...(safe?.values ?? []).map(({ model, level }) => [model, level])]
+  if (entries.length) ws.storage.setItem(key, JSON.stringify(Object.fromEntries(entries)))
+  else ws.storage.removeItem(key)
 }
 export function syncDevice(storage: Storage) {
   const saved = storage.getItem(deviceKey)
@@ -55,37 +109,68 @@ function ledger(storage: Storage): Ledger {
   if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw new Error(stale)
   return entries
 }
-async function scopePrefix(scope: ConversationScope) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(scopeKey(scope)))
-  return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, '0')).join('') + ':'
+type PreferenceScope = Pick<SyncWorkspace, 'scope' | 'account'>
+function reviewScope(ws: PreferenceScope) {
+  return JSON.stringify([scopeKey(ws.scope), favoritesKey(ws)])
 }
-function remember(storage: Storage, prefix: string, rows: SyncRecord[]) {
+async function scopePrefix(ws: PreferenceScope) {
+  const prefix = async (input: string) => {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input))
+    return Array.from(new Uint8Array(digest), (v) => v.toString(16).padStart(2, '0')).join('') + ':'
+  }
+  return {
+    conversation: await prefix(scopeKey(ws.scope)),
+    favorites: await prefix(favoritesKey(ws)),
+  }
+}
+function remember(
+  storage: Storage,
+  prefix: Awaited<ReturnType<typeof scopePrefix>>,
+  rows: SyncRecord[],
+) {
   const markers = ledger(storage)
   for (const { kind, id, revision, updatedAt, contentHash } of rows) {
-    const key = (kind === 'conversation' ? prefix : '') + recordKey({ kind, id })
+    const key =
+      (kind === 'conversation' || kind === 'favorites' ? prefix[kind] : '') +
+      recordKey({ kind, id })
     markers[key] = { kind, id, revision, updatedAt, contentHash }
   }
   storage.setItem(stampKey, JSON.stringify(markers))
 }
-export function preferenceCopies(storage: Storage) {
+function favoriteCopies(ws: PreferenceScope) {
+  return favoritesKey(ws) + '.sync.copy:'
+}
+export function preferenceCopies(storage: Storage, ws?: PreferenceScope) {
+  const scoped = ws && favoriteCopies(ws)
   return Object.keys(storage)
-    .filter((k) => k.startsWith(copyPrefix))
+    .filter((k) => k.startsWith(copyPrefix) || (scoped && k.startsWith(scoped)))
     .sort()
     .map((key) => {
-      const [, kind, id] = key.split(':')
-      if (!id || (kind !== 'appearance' && kind !== 'model' && kind !== 'instructions'))
+      const local = !!scoped && key.startsWith(scoped)
+      const [kind, id] = key.slice(local ? scoped.length : copyPrefix.length).split(':')
+      if ((kind === 'favorites') !== local) throw new Error(stale)
+      if (
+        !id ||
+        (kind !== 'appearance' &&
+          kind !== 'model' &&
+          kind !== 'favorites' &&
+          kind !== 'reasoning' &&
+          kind !== 'instructions')
+      )
         throw new Error(stale)
       const data = portableData(kind, JSON.parse(storage.getItem(key) ?? 'null'))
       return { kind, id, data }
     })
 }
 export async function captureWorkspace(ws: SyncWorkspace, history: boolean): Promise<SyncSnapshot> {
-  const prefix = await scopePrefix(ws.scope)
+  const prefix = await scopePrefix(ws)
   const markers = ledger(ws.storage)
   const records: SyncRecord[] = []
   const present = new Set<string>()
   async function add(kind: SyncKind, id: string, input: unknown, date?: number, revision = 1) {
-    const key = (kind === 'conversation' ? prefix : '') + recordKey({ kind, id })
+    const key =
+      (kind === 'conversation' || kind === 'favorites' ? prefix[kind] : '') +
+      recordKey({ kind, id })
     const old = markers[key]
     const current = await syncRecord(kind, id, input)
     if (present.has(key)) throw new Error(stale)
@@ -118,9 +203,13 @@ export async function captureWorkspace(ws: SyncWorkspace, history: boolean): Pro
     throw new Error('本地条目损坏，请先备份并修复后再同步')
   for (const item of notes) await add('knowledge', item.id, item)
   await add('appearance', 'default', ws.appearance())
+  for (const kind of ['favorites', 'reasoning'] as const) {
+    const value = readPortablePreference(ws, kind)
+    if (value) await add(kind, 'default', value)
+  }
   const model = ws.storage.getItem(modelPreferenceKey)
   if (model) await add('model', 'default', JSON.parse(model))
-  for (const copy of preferenceCopies(ws.storage))
+  for (const copy of preferenceCopies(ws.storage, ws))
     await add(copy.kind as SyncKind, copy.id, copy.data)
   if (history) {
     for (const c of await ws.db.listConversations()) {
@@ -137,9 +226,11 @@ export async function captureWorkspace(ws: SyncWorkspace, history: boolean): Pro
         stamp.kind === 'instructions' ||
         stamp.kind === 'knowledge' ||
         stamp.kind === 'model' ||
+        stamp.kind === 'reasoning' ||
         (stamp.kind === 'appearance' && stamp.id !== 'default')) &&
         key === recordKey(stamp)) ||
-      (history && stamp.kind === 'conversation' && key === prefix + recordKey(stamp))
+      (stamp.kind === 'favorites' && key === prefix.favorites + recordKey(stamp)) ||
+      (history && stamp.kind === 'conversation' && key === prefix.conversation + recordKey(stamp))
     ) {
       await add(stamp.kind, stamp.id, null)
     }
@@ -163,7 +254,7 @@ export async function reviewSync(
     local: await captureWorkspace(ws, history),
     incoming: { records: checked.records.filter((r) => history || r.kind !== 'conversation') },
     history,
-    scope: scopeKey(ws.scope),
+    scope: reviewScope(ws),
   }
 }
 async function applyRow(ws: SyncWorkspace, row: SyncRecord, prior?: SyncRecord) {
@@ -222,9 +313,19 @@ async function applyRow(ws: SyncWorkspace, row: SyncRecord, prior?: SyncRecord) 
     })
     return
   }
+  if (id === 'default' && (kind === 'reasoning' || kind === 'favorites')) {
+    const local = readPortablePreference(ws, kind)
+    if (local) {
+      if ((await syncRecord(kind, id, local)).contentHash !== prior?.contentHash)
+        throw new Error(stale)
+    } else if (prior?.data) throw new Error(stale)
+    applyPreference(ws, kind, data)
+    return
+  }
   if (id !== 'default') {
-    if (data) ws.storage.setItem(copyPrefix + recordKey(row), JSON.stringify(data))
-    else ws.storage.removeItem(copyPrefix + recordKey(row))
+    const prefix = kind === 'favorites' ? favoriteCopies(ws) : copyPrefix
+    if (data) ws.storage.setItem(prefix + recordKey(row), JSON.stringify(data))
+    else ws.storage.removeItem(prefix + recordKey(row))
   } else if (kind === 'model') {
     if (data) ws.storage.setItem(modelPreferenceKey, JSON.stringify(data))
     else ws.storage.removeItem(modelPreferenceKey)
@@ -235,7 +336,7 @@ export async function applySync(
   review: SyncReview,
   decisions: ReadonlyMap<string, SyncChoice>,
 ) {
-  if (review.scope !== scopeKey(ws.scope)) throw new Error(stale)
+  if (review.scope !== reviewScope(ws)) throw new Error(stale)
   const incoming = await verifySyncSnapshot(review.incoming)
   if (!review.history && incoming.records.some((r) => r.kind === 'conversation'))
     throw new Error(stale)
@@ -276,7 +377,7 @@ export async function applySync(
       await applyRow(ws, row, old.get(recordKey(row)))
       changed++
     }
-    remember(ws.storage, await scopePrefix(ws.scope), result.records)
+    remember(ws.storage, await scopePrefix(ws), result.records)
     return changed
   } catch (e) {
     if (changed)
@@ -308,7 +409,7 @@ export class HttpsSync {
     if (
       bearer.length > 2048 ||
       (bearer && !/^[A-Za-z0-9_~+./=-]+$/.test(bearer)) ||
-      /^sk-/i.test(bearer)
+      /^sk-|astsync_/i.test(bearer)
     )
       throw new Error('请提供专用同步授权值')
   }
@@ -368,6 +469,134 @@ export class HttpsSync {
     const response = await this.exchange(body)
     await response.body?.cancel().catch(() => undefined)
     this.version = strongTag(response)
+    this.seen = keys
+  }
+}
+
+export const scopedSyncToken = /^astsync_[A-Za-z0-9_-]{43}$/
+const accountVault = '/hub-api/account/sync/vault'
+const badCloud = '云端加密金库响应无效，请重新拉取'
+const verifiedTag = /^"[a-f0-9]{64}"$/
+export function hubWebAvailable() {
+  return (
+    typeof location !== 'undefined' &&
+    location.origin === DEFAULT_GATEWAY &&
+    location.pathname.startsWith('/client/')
+  )
+}
+/** Dedicated fixed-origin transport. Web uses Hub cookies on the actual
+ * first-party page only. Native credentials never return to JS. */
+export class HubVault {
+  private version?: string
+  private seen = new Set<string>()
+  constructor(private readonly native?: NativeHubSync) {}
+  private async web(path: string, init: RequestInit) {
+    if (!hubWebAvailable()) throw new Error('云端加密金库仅在官方同源工作台可用')
+    const url = DEFAULT_GATEWAY + path
+    const response = await fetch(url, {
+      ...init,
+      credentials: 'same-origin',
+      mode: 'same-origin',
+      referrerPolicy: 'same-origin',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(30000),
+    })
+    if (response.redirected || (response.url && response.url !== url)) {
+      await response.body?.cancel().catch(() => undefined)
+      throw new Error(badCloud)
+    }
+    return response
+  }
+  private async exchange(body?: string, remove = false): Promise<HubVaultResponse> {
+    if (remove && (this.native || !this.version))
+      throw new Error('云端加密金库需要先在网页验证当前版本')
+    if (body && (body.length > maxEnvelopeBytes || !/^[\x20-\x7e]+$/.test(body)))
+      throw new Error('同步数据过大或格式无效')
+    if (this.native) return this.native.vault(body, body ? this.version : undefined)
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (body || remove) {
+      const session = await this.web('/hub-api/auth/session', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      })
+      if (!session.ok) {
+        await session.body?.cancel().catch(() => undefined)
+        throw new Error('云端加密金库需要有效的统一账户登录')
+      }
+      const auth = JSON.parse(new TextDecoder().decode(await boundedBytes(session, 256 * 1024)))
+      if (!auth?.user || typeof auth.csrf !== 'string' || !/^[\x21-\x7e]{1,1024}$/.test(auth.csrf))
+        throw new Error('云端加密金库需要有效的统一账户登录')
+      headers['Idempotency-Key'] = crypto.randomUUID()
+      headers['X-CSRF-Token'] = auth.csrf
+      if (body) headers['Content-Type'] = 'application/json'
+      if (this.version) headers['If-Match'] = this.version
+      else headers['If-None-Match'] = '*'
+    }
+    const response = await this.web(accountVault, {
+      method: remove ? 'DELETE' : body ? 'PUT' : 'GET',
+      body,
+      headers,
+    })
+    const result: HubVaultResponse = { status: response.status, etag: response.headers.get('etag') }
+    if (remove && response.status === 200) {
+      const receipt = JSON.parse(new TextDecoder().decode(await boundedBytes(response, 4096)))
+      if (receipt?.ok !== true) throw new Error(badCloud)
+    } else if (!body && response.status === 200) {
+      result.body = new TextDecoder('utf-8', { fatal: true }).decode(
+        await boundedBytes(response, maxEnvelopeBytes),
+      )
+    } else await response.body?.cancel().catch(() => undefined)
+    return result
+  }
+  async remove(confirmed: boolean) {
+    if (!confirmed) throw new Error('云端加密金库删除操作需要明确确认')
+    const result = await this.exchange(undefined, true)
+    if (result.status === 412 || result.status === 409) throw new Error(conflict)
+    if (result.status !== 200) throw new Error('云端加密金库未能确认删除，请重新拉取')
+    this.version = undefined
+    this.seen.clear()
+  }
+  private async check(result: HubVaultResponse, body?: string | null) {
+    if (result.status === 412 || result.status === 409) throw new Error(conflict)
+    if (result.status === 401 || result.status === 403)
+      throw new Error('云端加密金库授权已失效，请重新登录或更新专用令牌')
+    if (
+      result.status !== 200 ||
+      !result.etag ||
+      !verifiedTag.test(result.etag) ||
+      !body ||
+      body.length > maxEnvelopeBytes
+    )
+      throw new Error(badCloud)
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+    const tag =
+      '"' +
+      Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('') +
+      '"'
+    if (tag !== result.etag) throw new Error(badCloud)
+    return tag
+  }
+  async pull(passphrase: string) {
+    this.version = undefined
+    const result = await this.exchange()
+    if (result.status === 404) {
+      this.seen.clear()
+      return null
+    }
+    const tag = await this.check(result, result.body)
+    const snapshot = await decryptSync(result.body!, passphrase)
+    this.seen = new Set(snapshot.records.map(recordKey))
+    this.version = tag
+    return snapshot
+  }
+  async push(snapshot: SyncSnapshot, passphrase: string, deviceId: string) {
+    const keys = new Set(snapshot.records.map(recordKey))
+    if ([...this.seen].some((k) => !keys.has(k)))
+      throw new Error('远端包含本次范围以外的数据，请勾选相同范围再拉取合并')
+    const body = await encryptSync(snapshot, passphrase, deviceId)
+    const result = await this.exchange(body)
+    this.version = await this.check(result, body)
     this.seen = keys
   }
 }

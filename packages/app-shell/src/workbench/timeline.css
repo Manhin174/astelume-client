@@ -88,3 +88,71 @@
     animation: optical-message 160ms var(--opt-spring);
   }
 }
+.execution-timeline {
+  box-shadow: var(--opt-glass-lines);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--tint) 40%, var(--panel)),
+    var(--panel)
+  );
+}
+.execution-timeline:has(.execution-thought[data-thinking='true']) {
+  position: relative;
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--action) 35%, var(--line));
+}
+.execution-thought summary > svg:first-child {
+  color: var(--action);
+}
+.execution-timeline:has(.execution-thought[data-thinking='true'])::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--opt-aurora-ice) 15%, transparent),
+    transparent 48%,
+    color-mix(in srgb, var(--opt-aurora-iris) 12%, transparent)
+  );
+  box-shadow: 0 5px 22px -11px color-mix(in srgb, var(--action) 36%, transparent);
+  animation: thought-aura 2.3s ease-in-out infinite alternate;
+}
+@keyframes thought-aura {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.execution-thought[open] > p {
+  animation: opt-appear 245ms var(--opt-spring-gentle);
+  --opt-from: translateY(-4px);
+}
+@supports (interpolate-size: allow-keywords) {
+  .execution-thought::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 235ms var(--opt-spring-gentle),
+      content-visibility 235ms allow-discrete;
+  }
+  .execution-thought[open]::details-content {
+    block-size: auto;
+  }
+  [data-motion='minimal'] .execution-thought::details-content {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .execution-thought::details-content {
+      transition: none;
+    }
+  }
+}
+[data-motion='soft'] .execution-timeline:has(.execution-thought[data-thinking='true'])::before {
+  animation: none;
+}

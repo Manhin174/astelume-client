@@ -1,6 +1,6 @@
 {
   "name": "@astelume/web-pwa",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,11 +11,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@astelume/core-sdk": "0.5.0",
+    "@astelume/core-sdk": "0.6.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "@astelume/app-shell": "0.5.0",
-    "@astelume/platform-bridge": "0.5.0"
+    "@astelume/app-shell": "0.6.0",
+    "@astelume/platform-bridge": "0.6.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.0",

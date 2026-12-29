@@ -33,9 +33,9 @@ npm run dev
 
 产品约定见 [架构规划](docs/ARCHITECTURE.md) 和 [设计规范](design/DESIGN.md)。`node scripts/brand.mjs` 从 `design/assets/star-prism.svg` 更新内联标志、网页图标和 PWA PNG。原生图标使用 Tauri CLI 的 `icon` 子命令生成。
 
-## 旗舰工作台 v4
+## 旗舰工作台 v6.0
 
-[工作台 v5.0 · 客户端 0.5.0](docs/WORKBENCH-V5-0.md) 介绍模型广场深链、粘贴片段、执行时间线与引用、产物编辑和版本、模板填空、工坊恢复、首屏预算与 Windows 本地打包。
+[工作台 v6.0 · 客户端 0.6.0](docs/WORKBENCH-V6-0.md) 介绍多智能体研究、分支比较、免按键语音、Windows 多文件补丁审查与回滚、端到端加密同步、安装包校验和四款新主题。另见[基础工作流与 Windows 本地打包](docs/WORKBENCH-V5-0.md)。
 
 [工作台 v4.9 · 客户端 0.4.6](docs/WORKBENCH-V4-9.md) 介绍 Live Arena、会话费用与 Token 明细、软预算提醒和 196 KiB 首屏预算。
 

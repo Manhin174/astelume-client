@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { choose } from './controls'
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -23,7 +24,7 @@ test.beforeAll(() => {
     },
   )
 })
-test('v0.5.0 Hub visitor hydrates the public catalog, scrubs the URL and stays on local inference', async ({
+test('v0.6.0 Hub visitor hydrates the public catalog, scrubs the URL and stays on local inference', async ({
   page,
 }) => {
   const requests: string[] = []
@@ -1463,3 +1464,135 @@ for (const [width, theme] of [
     },
   )
 }
+
+test('v0.6.0 · same-origin Hub vault authenticates writes, preserves raw ETags and never retries a conflict', async ({
+  page,
+  context,
+}) => {
+  const password = 'client fixture independent passphrase'
+  const errors: string[] = []
+  const writes: string[] = []
+  const calls: string[] = []
+  let body = '',
+    etag = '',
+    conflict = false
+  await context.addCookies([
+    {
+      name: 'hub_fixture',
+      value: 'private-cookie-fixture',
+      url: origin,
+      httpOnly: true,
+      secure: true,
+    },
+  ])
+  await context.route('**/*', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const path = url.pathname
+    if (url.origin !== origin) {
+      errors.push('external')
+      return route.abort()
+    }
+    if (path.startsWith('/client/')) {
+      const file = path.slice('/client/'.length) || 'index.html'
+      if (!/^(assets\/)?[\w.-]+$/.test(file)) return route.abort()
+      return route.fulfill({ path: resolve(output, file) })
+    }
+    if (path === '/api/user/auth/refresh') return route.fulfill({ status: 401 })
+    if (path === '/api/status')
+      return route.fulfill({ json: { data: { price: 1, quota_per_unit: 100000 } } })
+    if (path === '/api/pricing') return route.fulfill({ json: { data: [], group_ratio: {} } })
+    const headers = await request.allHeaders()
+    calls.push(request.method() + ' ' + path)
+    if (
+      headers.authorization ||
+      headers['new-api-user'] ||
+      !headers.cookie?.includes('hub_fixture=private-cookie-fixture')
+    )
+      errors.push('credentials')
+    if (path === '/hub-api/auth/session' && request.method() === 'GET')
+      return route.fulfill({ json: { user: { id: 'local-fixture' }, csrf: 'session-form-proof' } })
+    if (path === '/hub-api/account/sync/vault') {
+      if (request.method() === 'GET')
+        return body
+          ? route.fulfill({
+              status: 200,
+              contentType: 'application/json',
+              headers: { ETag: etag },
+              body,
+            })
+          : route.fulfill({ status: 404 })
+      if (request.method() === 'PUT' || request.method() === 'DELETE') {
+        if (headers.origin !== origin || headers['x-csrf-token'] !== 'session-form-proof')
+          errors.push('csrf')
+        const id = headers['idempotency-key'] ?? ''
+        if (!/^[a-f0-9-]{36}$/.test(id) || writes.includes(id)) errors.push('idempotency')
+        writes.push(id)
+        if (
+          !etag
+            ? headers['if-none-match'] !== '*' || headers['if-match']
+            : headers['if-match'] !== etag || headers['if-none-match']
+        )
+          errors.push('precondition')
+        if (conflict) return route.fulfill({ status: 412 })
+        if (request.method() === 'DELETE') {
+          expect(request.postData()).toBeNull()
+          expect(headers['content-type']).toBeUndefined()
+          expect(headers['if-match']).toBe(etag)
+          body = etag = ''
+          return route.fulfill({ json: { ok: true } })
+        }
+        body = request.postData()!
+        etag = '"' + createHash('sha256').update(body).digest('hex') + '"'
+        return route.fulfill({ status: 200, headers: { ETag: etag }, body: '' })
+      }
+    }
+    errors.push(path)
+    return route.abort()
+  })
+  await page.goto(origin + '/client/#settings')
+  await page.getByRole('tab', { name: '数据、备份与同步' }).click()
+  const panel = page.locator('.sync-panel')
+  await panel.getByLabel('独立同步口令', { exact: true }).fill(password)
+  await panel.getByText('Astelume 云端加密金库（零知识）', { exact: true }).click()
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'astelume.knowledge.v1:sample',
+      JSON.stringify({ id: 'sample', type: 'prompt', name: '金库测试条目', text: '仅在本机解密' }),
+    ),
+  )
+  expect(calls).toEqual([])
+  const pull = panel.getByRole('button', { name: '拉取云端金库并合并' })
+  const push = panel.getByRole('button', { name: '推送到云端金库' })
+  await pull.click()
+  await expect(panel).toContainText('云端金库为空')
+  await push.click()
+  await expect(panel).toContainText('已推送云端金库')
+  expect(body).not.toMatch(/private-cookie-fixture|session-form-proof|仅在本机解密|passphrase/)
+  const snapshot = JSON.stringify(await decryptSync(body, password))
+  expect(snapshot).toContain('仅在本机解密')
+  expect(snapshot).not.toMatch(/private-cookie-fixture|session-form-proof|passphrase/)
+  conflict = true
+  await push.click()
+  await expect(panel.getByRole('alert')).toContainText('版本冲突')
+  expect(writes).toHaveLength(2)
+  conflict = false
+  await pull.click()
+  await expect(panel).toContainText('已验证并合并')
+  await push.click()
+  await expect(panel).toContainText('已推送云端金库')
+  expect(writes).toHaveLength(3)
+  const remove = panel.getByRole('button', { name: '删除云端金库' })
+  await remove.click()
+  await page.getByRole('button', { name: '保留金库' }).click()
+  expect(writes).toHaveLength(3)
+  await remove.click()
+  await page.getByRole('button', { name: '永久删除云端加密包' }).click()
+  await expect(panel).toContainText('已删除云端金库，本机数据保持不变')
+  await expect(remove).toHaveCount(0)
+  expect(calls.filter((c) => c === 'GET /hub-api/auth/session')).toHaveLength(4)
+  expect(await page.evaluate(() => localStorage.getItem('astelume.knowledge.v1:sample'))).toContain(
+    '仅在本机解密',
+  )
+  expect(errors).toEqual([])
+})

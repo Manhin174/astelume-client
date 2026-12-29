@@ -50,7 +50,16 @@ export default function FolderPicker({
   }
   return (
     <section className="stack">
-      <h3>只读目录 {folder && '· ' + folder.name}</h3>
+      <div className="spread wrap">
+        <h3>
+          {folder?.workspace ? '工作区' : '只读目录'} {folder && '· ' + folder.name}
+        </h3>
+        {adapter.desktop?.workspace && (
+          <OpticalButton disabled={busy} onClick={() => chat.tools.openWorkspace()}>
+            打开编码工作区
+          </OpticalButton>
+        )}
+      </div>
       {!folder ? (
         <div className="row wrap">
           <OpticalButton disabled={busy} onClick={() => void action(() => bind(false))}>

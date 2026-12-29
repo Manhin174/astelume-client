@@ -89,7 +89,7 @@ export default function Timeline({ message: m }: { message: ChatMessage }) {
   const elapsed = active ? Math.max(0, now - Date.parse(m.createdAt)) : m.elapsedMs
   const ms = thinking ? elapsed : m.thinkingMs
   const thought = m.reasoningContent && (
-    <details className="reasoning execution-thought">
+    <details className="reasoning execution-thought" data-thinking={thinking}>
       <summary>
         <BrainCircuit size={16} />
         <span>推理过程 · Thinking</span>

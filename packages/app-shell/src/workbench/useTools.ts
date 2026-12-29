@@ -28,6 +28,8 @@ export function useTools(scope: string, conversation: string, project?: string) 
   const service = adapter.capabilities.mcp.service
   const [mounts, setMounts] = useState<Record<string, ToolChoice[]>>({})
   const [pending, setPending] = useState<Approval[]>([])
+  const [workspace, setWorkspace] = useState<{ conversation: string; source?: string }>()
+  useEffect(() => setWorkspace(undefined), [conversation, scope])
   const [folders, setFolders] = useState<Record<string, FolderMount>>({})
   const lifetime = useRef(0)
   const revoked = useRef(new Set<string>())
@@ -153,13 +155,13 @@ export function useTools(scope: string, conversation: string, project?: string) 
   }
   const projectKey = project ? 'project:' + project : ''
   const folder = folders[conversation] ?? folders[projectKey]
-  async function bind(toProject: boolean) {
+  async function bind(toProject: boolean, workspace = false) {
     const bridge = adapter.desktop?.folders
     if (!bridge) return
     const key = toProject ? projectKey : conversation
     if (!key) return
     const token = lifetime.current
-    const value = await bridge.mount()
+    const value = await bridge.mount(workspace)
     if (!value) return
     if (token !== lifetime.current || revoked.current.has(key)) {
       await bridge.release(value.id)
@@ -168,6 +170,21 @@ export function useTools(scope: string, conversation: string, project?: string) 
     const old = folders[key]
     if (old) await bridge.release(old.id)
     setFolders((previous) => ({ ...previous, [key]: value }))
+  }
+  function updateFiles(id: string, changes: [string, boolean][]) {
+    setFolders((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).map(([key, value]) => {
+          if (value.id !== id) return [key, value]
+          const names = new Set(value.files)
+          for (const [path, present] of changes) {
+            if (present) names.add(path)
+            else names.delete(path)
+          }
+          return [key, { ...value, files: [...names].sort() }]
+        }),
+      ),
+    )
   }
   async function unbind() {
     if (!folder) return
@@ -183,6 +200,10 @@ export function useTools(scope: string, conversation: string, project?: string) 
     detach,
     pending: pending.filter((p) => p.conversation === conversation),
     folder,
+    workspace: workspace?.conversation === conversation ? workspace : undefined,
+    openWorkspace: (source?: string) => setWorkspace({ conversation, source }),
+    closeWorkspace: () => setWorkspace(undefined),
+    updateFiles,
     bind,
     unbind,
     projectMount: !!folder && folder === folders[projectKey],

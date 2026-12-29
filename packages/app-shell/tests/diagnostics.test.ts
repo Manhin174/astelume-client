@@ -63,8 +63,8 @@ it('reports the active worker and separates IndexedDB from origin storage', asyn
     },
     serviceWorker: { getRegistrations: async () => [own] },
   })
-  expect(clientVersion).toBe('0.5.0')
-  expect(await workerVersion()).toMatchObject({ ok: true, detail: '已注册 · v0.5.0' })
+  expect(clientVersion).toBe('0.6.0')
+  expect(await workerVersion()).toMatchObject({ ok: true, detail: '已注册 · v0.6.0' })
   expect((await storageUsage())[1]?.detail).toContain('1.0 KiB · 站点用量 32.0 KiB / 1.00 MiB')
 })
 it('clears only the two catalog versions and only the exact app registration', async () => {

@@ -19,7 +19,7 @@ export function money(value: number, currency: string) {
 export type PickerProps = {
   chat: Chat
   lane: LaneSettings
-  onPick: (lane: LaneSettings) => void
+  onPick: (lane: LaneSettings, pickedLevel?: string) => void
   prefix?: string
 }
 

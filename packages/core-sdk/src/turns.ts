@@ -153,8 +153,19 @@ export function compactConversation(
     systemPrompt: c.systemPrompt,
     includeMemory: c.includeMemory,
     parentId: c.id,
+    branchRootId: c.branchRootId ?? c.parentId ?? c.id,
     parentMessageId: c.messages.at(-1)?.id,
-    messages: [{ id: messageId, role: 'user', content, createdAt: date, source: c.source }],
+    messages: [
+      {
+        id: messageId,
+        branchId: id,
+        siblingBranchIds: [c.id],
+        role: 'user',
+        content,
+        createdAt: date,
+        source: c.source,
+      },
+    ],
   }
 }
 
@@ -177,6 +188,10 @@ export function conversationSpend(
     if (m.role !== 'assistant') continue
     for (const r of [m, ...(m.versions ?? [])])
       if (r.usage || r.cost || r.state === 'complete') {
+        for (const stage of r.priorStages ?? []) {
+          sum = addSpend(sum, stage.cost)
+          visit?.({ ...stage, content: '', createdAt: r.createdAt, state: 'complete' }, stage.cost)
+        }
         const cost = r.cost ?? price(r)
         sum = addSpend(sum, cost)
         visit?.(r, cost)

@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CircleHelp, Search, Star } from 'lucide-react'
-import { fuzzyMatch, mediaKind, type Model } from '@astelume/core-sdk'
-import { ModalDrawer } from '@astelume/ui-kit'
+import {
+  availableLevels,
+  fuzzyMatch,
+  levelIntent,
+  mediaKind,
+  reasoningValue,
+  standardLevels,
+  type Model,
+} from '@astelume/core-sdk'
+import { ModalDrawer, ReasoningScrubber } from '@astelume/ui-kit'
+import { useAppearanceSettings } from '../appearance'
 import { ProviderMark, contextSize } from '../shared'
 import { useShell } from '../context'
 import { Groups, routeBadge } from './GroupOptions'
@@ -11,12 +20,15 @@ const capabilities = ['推理', '视觉', '长上下文'] as const
 const vendor = (m: Model) => m.provider || '其他'
 export default function ModelChooser({ chat, lane, onPick, close }: { close: () => void } & Props) {
   const { gateway, navigate, openDestination } = useShell()
+  const { appearance } = useAppearanceSettings()
+  const [draft, setDraft] = useState<{ model: string; level: string }>()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('全部')
   const [caps, setCaps] = useState<string[]>([])
   const [highlight, setHighlight] = useState(lane.model)
   const input = useRef<HTMLInputElement>(null)
   const rows = useRef<HTMLDivElement>(null)
+  const routes = useRef<HTMLDivElement>(null)
   const { counts, vendors } = useMemo(() => {
     const counts = new Map<string, number>()
     if (gateway.catalog.source === 'live')
@@ -97,6 +109,22 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
   const entry = chat.entries.get(id)
   const media = entry && mediaKind(id, entry.endpoints)
   const embedding = entry?.capabilities.includes('向量')
+  const target = lane.model === id ? lane : chat.route(id)
+  const cap = chat.capability(target)
+  const preset = chat.reasoningPreset(id)
+  const levels = availableLevels(cap, preset)
+  const standard = standardLevels(cap)
+  const editable =
+    !!entry &&
+    !entry.deprecated &&
+    !media &&
+    !embedding &&
+    cap.supported &&
+    target.reasoning.mode !== 'budget' &&
+    levels.length > 1
+  const chosen =
+    editable && draft?.model === id && levels.includes(draft.level) ? draft.level : undefined
+  const intent = chosen ? levelIntent(cap, chosen, preset) : target.reasoning
   function pick(group: string) {
     if (!id || !group || entry?.deprecated || embedding || chat.defaultGroup(id, group) !== group)
       return
@@ -105,7 +133,9 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
       openDestination({ page: 'studio', model: id, group })
       return
     }
-    onPick(lane.model === id ? { ...lane, group } : chat.route(id, group))
+    const next = lane.model === id ? { ...lane, group } : chat.route(id, group)
+    if (chosen) onPick({ ...next, reasoning: intent }, chosen)
+    else onPick(next)
     close()
   }
   return (
@@ -113,6 +143,29 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
       <div
         className="model-studio"
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          const field = e.target === input.current
+          const row = e.target instanceof Element && e.target.closest('.studio-row')
+          if (((field && e.altKey) || row) && e.key === 'ArrowRight') {
+            e.preventDefault()
+            const groups = routes.current?.querySelector('.group-options')
+            const current =
+              groups?.querySelector<HTMLButtonElement>('button[aria-pressed=true]:enabled') ??
+              groups?.querySelector<HTMLButtonElement>('button:enabled')
+            current?.focus()
+          } else if (
+            e.key === 'ArrowLeft' &&
+            e.target instanceof Element &&
+            e.target.closest('.group-options')
+          ) {
+            e.preventDefault()
+            input.current?.focus()
+          } else if (row && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault()
+            const adjacent =
+              e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling
+            adjacent?.querySelector<HTMLButtonElement>('button')?.focus()
+          }
           if (
             (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f')) &&
             document.activeElement !== input.current
@@ -130,6 +183,7 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
               data-autofocus
               type="search"
               aria-label="搜索模型"
+              aria-keyshortcuts="ArrowUp ArrowDown Alt+ArrowRight Enter"
               placeholder="搜索模型或厂商"
               autoComplete="off"
               value={query}
@@ -206,9 +260,15 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
                   >
                     <span className="assistive">查看分组</span>{' '}
                     <strong className="studio-model-title">
-                      <ProviderMark provider={vendor(m)} icon={m.icon} size={22} />
+                      <span className="studio-brand">
+                        <ProviderMark provider={vendor(m)} icon={m.icon} size={22} />
+                      </span>
                       <span className="studio-model-id">{m.id}</span>
-                      <ReasoningBadge intent={m.id === lane.model ? lane.reasoning : reasoning} />
+                      <ReasoningBadge
+                        intent={
+                          m.id === id ? intent : m.id === lane.model ? lane.reasoning : reasoning
+                        }
+                      />
                     </strong>{' '}
                     <small>
                       {vendor(m)}
@@ -250,8 +310,8 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
             )}
           </div>
         </div>
-        <div className="route-choices">
-          <header>
+        <div className="route-choices" ref={routes}>
+          <header aria-live="polite" aria-atomic="true">
             <small>
               可用分组{' '}
               {gateway.catalog.source === 'demo'
@@ -262,9 +322,27 @@ export default function ModelChooser({ chat, lane, onPick, close }: { close: () 
             </small>
             <h3 data-tooltip={id}>{id || '请选择模型'}</h3>
           </header>
+          {editable && (
+            <ReasoningScrubber
+              key={'reasoning:' + id}
+              label="模型推理等级"
+              compact
+              nebula={appearance.reasoningNebula}
+              extension={(level) => !standard.includes(level)}
+              disabled={chat.busy || !!chat.conflict}
+              levels={levels}
+              value={reasoningValue(intent)}
+              onChange={(level) => setDraft({ model: id, level })}
+            />
+          )}
           {media && <p className="subtle">选择分组后前往多模态工坊，不会自动提交任务。</p>}
           {embedding && <p className="subtle">向量模型不支持对话。</p>}
-          {id && <Groups chat={chat} id={id} value={selected} onPick={pick} />}
+          {id && <Groups key={'groups:' + id} chat={chat} id={id} value={selected} onPick={pick} />}
+          {chosen && (
+            <small role="status" className="studio-draft">
+              选择分组以应用推理等级
+            </small>
+          )}
           <button
             type="button"
             className="studio-plaza"

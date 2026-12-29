@@ -95,7 +95,7 @@ async function desktop(page: Page) {
           case 'astelume_network_route':
             return null
           case 'astelume_tray_settings':
-            return { available: true, resident: false, version: '0.5.0' }
+            return { available: true, resident: false, version: '0.6.0' }
           case 'astelume_companion_settings':
             if (args.settings) {
               keys = args.settings as typeof keys

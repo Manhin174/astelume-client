@@ -1,7 +1,7 @@
 {
   "modelVersion": "5.0.0",
   "name": "astelume-companion",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Astelume read-only companion",
   "dependencies": {},
   "devDependencies": {}

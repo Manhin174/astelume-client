@@ -2,6 +2,8 @@ use crate::{
     backups::Result,
     network::routing::{direct, NetworkPurpose},
 };
+mod installer;
+pub use installer::UpdateState;
 use semver::Version;
 use serde::Serialize;
 use serde_json::Value;
@@ -85,9 +87,56 @@ pub struct Update {
     checksums: Vec<Checksum>,
 }
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Checksum {
     kind: String,
     sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    download_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    signed: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bytes: Option<u64>,
+}
+fn artifact_name(version: &str, kind: &str) -> Result<String> {
+    match kind {
+        "windows-nsis" => Ok(format!("Astelume_{version}_x64-setup.exe")),
+        "windows-portable" => Ok(format!("astelume-{version}-windows-x64-portable.zip")),
+        "remote-host-win64" => Ok(format!("astelume-remote-host-{version}-windows-x64.zip")),
+        _ => Err(INVALID),
+    }
+}
+fn artifact(
+    kind: &str,
+    file: &Value,
+    version: &Version,
+    default_signed: Option<bool>,
+) -> Result<Checksum> {
+    let mut result = checksum(kind, &file["sha256"])?;
+    let name = artifact_name(&version.to_string(), kind)?;
+    if file.get("file").is_some_and(|n| n.as_str() != Some(&name)) {
+        return Err(INVALID);
+    }
+    if let Some(url) = file.get("downloadUrl") {
+        let expected = format!(
+            "https://github.com/Manhin174/astelume-client/releases/download/v{version}/{name}"
+        );
+        // Compare the unparsed bytes. A URL parser could silently normalize dot segments.
+        if url.as_str() != Some(&expected) {
+            return Err(INVALID);
+        }
+        result.download_url = Some(expected);
+    }
+    result.signed = file
+        .get("signed")
+        .map(|s| s.as_bool().ok_or(INVALID))
+        .transpose()?
+        .or(default_signed);
+    result.bytes = file
+        .get("bytes")
+        .map(|b| b.as_u64().filter(|n| *n > 0).ok_or(INVALID))
+        .transpose()?;
+    Ok(result)
 }
 fn checksum(kind: &str, value: &Value) -> Result<Checksum> {
     let raw = value.as_str().ok_or(INVALID)?;
@@ -97,6 +146,9 @@ fn checksum(kind: &str, value: &Value) -> Result<Checksum> {
     Ok(Checksum {
         kind: kind.into(),
         sha256: raw.to_ascii_lowercase(),
+        download_url: None,
+        signed: None,
+        bytes: None,
     })
 }
 fn parse_release(bytes: &[u8], current: &str) -> Result<Update> {
@@ -111,6 +163,10 @@ fn parse_release(bytes: &[u8], current: &str) -> Result<Update> {
     let version = Version::parse(raw.strip_prefix('v').unwrap_or(raw)).map_err(|_| INVALID)?;
     let local = Version::parse(current).map_err(|_| INVALID)?;
     let mut checksums = Vec::new();
+    let default_signed = manifest
+        .get("signed")
+        .map(|s| s.as_bool().ok_or(INVALID))
+        .transpose()?;
     if let Some(files) = manifest["artifacts"].as_array() {
         for kind in ["windows-nsis", "windows-portable", "remote-host-win64"] {
             let mut matches = files.iter().filter(|f| f["id"] == kind);
@@ -118,7 +174,7 @@ fn parse_release(bytes: &[u8], current: &str) -> Result<Update> {
                 if matches.next().is_some() {
                     return Err(INVALID);
                 }
-                checksums.push(checksum(kind, &file["sha256"])?);
+                checksums.push(artifact(kind, file, &version, default_signed)?);
             }
         }
     }
@@ -170,6 +226,25 @@ pub async fn astelume_check_update() -> Result<Update> {
     parse_release(&data, VERSION)
 }
 
+#[tauri::command]
+pub async fn astelume_download_update(
+    version: String,
+    sha256: String,
+    progress: tauri::ipc::Channel<installer::Progress>,
+    state: tauri::State<'_, UpdateState>,
+) -> Result<installer::Receipt> {
+    state.download(version, sha256, progress).await
+}
+
+#[tauri::command]
+pub async fn astelume_launch_installer(
+    id: String,
+    confirmed: bool,
+    state: tauri::State<'_, UpdateState>,
+) -> Result<()> {
+    state.launch(id, confirmed).await
+}
+
 // Validate once at the IPC boundary even when the UI has already validated
 // the URL. Percent-encoded paths, user info, nested queries and fragments
 // must not provide a way to publish a credential through the system opener.
@@ -177,7 +252,7 @@ pub(crate) fn valid_citation(url: &str) -> bool {
     use std::sync::LazyLock;
     static SENSITIVE: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(concat!(
-          r"(?i)(?:\bsk-[\w.-]+|\b(?:gh[pousr]_|github_pat_)[\w-]{4,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[\w-]{3,}\.[\w-]+\.[\w-]+|access[_-]?token|(?:bearer|basic)\s+\S+|",
+          r"(?i)(?:astsync_[\w-]+|\bsk-[\w.-]+|\b(?:gh[pousr]_|github_pat_)[\w-]{4,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[\w-]{3,}\.[\w-]+\.[\w-]+|access[_-]?token|(?:bearer|basic)\s+\S+|",
           r"/hub-api/subscription/|/api/v1/client/subscribe\b|://sub\.astelume\.cc\.cd\.?(?::\d+)?/|\p{Cf}|",
           r"\b(?:sid|session(?:[_-]?(?:cookie|id|token))?|(?:x[_-]?)?csrf(?:[_-]?token)?|x-auth-session|authorization|auth[_-]?data|(?:refresh|auth)[_-]?token|xboard[_-]?(?:token|authorization)|(?:subscription|subscribe)[_-]?(?:url|token)|sync[_-]?code)\s*[:=]|",
           r"[?&#;](?:api[_-]?key|auth|key|token|signature|password|secret|(?:x-(?:amz|goog)-)?(?:signature|security-token|credential))=)"

@@ -1,36 +1,40 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { redactCredentials } from '@astelume/core-sdk'
-export const APPEARANCE_KEY = 'astelume.appearance.v2'
+import {
+  APPEARANCE_KEY,
+  MOTION_KEY,
+  applyAppearance,
+  accents,
+  consoleTheme,
+  initial,
+  motionMode,
+  motionQuery,
+  opticalThemes,
+  readPreference,
+  sharedMode,
+  sharedMotion,
+  themeKey,
+} from './appearance-state'
+export { APPEARANCE_KEY, MOTION_KEY, accents, opticalThemes, readPreference }
+
 export const AppearanceContext = createContext<ReturnType<typeof useAppearance> | null>(null)
 export function useAppearanceSettings() {
   const settings = useContext(AppearanceContext)
   if (!settings) throw new Error('Missing appearance provider')
   return settings
 }
-const themeKey = 'astelume.theme'
-const consoleTheme = 'newapi:theme:v1:mode'
-export const accents = [
-  { value: 'cobalt', label: '光学钴蓝' },
-  { value: 'pine', label: '松青绿' },
-  { value: 'amber', label: '琥珀金' },
-  { value: 'slate', label: '曜石青灰' },
-] as const
 export interface Appearance {
   fontSize: 'small' | 'standard' | 'large'
   accent: (typeof accents)[number]['value']
-  theme: 'light' | 'dark' | 'system'
+  theme: 'light' | 'dark' | 'system' | (typeof opticalThemes)[number]['value']
+  baseFontSize?: number
+  glassBlur?: number
   reducedTransparency: boolean
   reasoningNebula: boolean
-  motion: 'fluid' | 'minimal'
+  motion: 'full' | 'soft' | 'minimal'
   density: 'compact' | 'standard' | 'comfortable'
 }
-export function readPreference<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback
-  } catch {
-    return fallback
-  }
-}
+
 export function savePreference<T>(key: string, value: T) {
   try {
     const data = JSON.stringify(value)
@@ -41,72 +45,77 @@ export function savePreference<T>(key: string, value: T) {
     return false
   }
 }
-function sharedTheme() {
-  try {
-    for (const key of [themeKey, consoleTheme]) {
-      const mode = localStorage.getItem(key)
-      if (mode === 'dark' || mode === 'light' || mode === 'system') return mode
-    }
-  } catch {
-    /* local preferences may be unavailable */
-  }
-}
-function initial(): Appearance {
+
+// Mirror just this preference. A motion change in another tab must not clobber
+// unrelated edits or replace the stored preference with the OS override.
+function mirrorMotion(motion: Appearance['motion']) {
   const prefs = readPreference<Partial<Appearance>>(APPEARANCE_KEY, {})
-  return {
-    theme:
-      sharedTheme() ?? (prefs.theme === 'dark' || prefs.theme === 'system' ? prefs.theme : 'light'),
-    accent: accents.find((a) => a.value === prefs.accent)?.value ?? 'cobalt',
-    fontSize:
-      prefs.fontSize === 'small' || prefs.fontSize === 'large' ? prefs.fontSize : 'standard',
-    reducedTransparency: prefs.reducedTransparency === true,
-    reasoningNebula: prefs.reasoningNebula !== false,
-    motion: prefs.motion === 'minimal' ? 'minimal' : 'fluid',
-    density: prefs.density === 'compact' ? 'compact' : 'comfortable',
-  }
+  if (prefs.motion !== motion) savePreference(APPEARANCE_KEY, { ...prefs, motion })
 }
+
 export function useAppearance() {
   const [appearance, setAppearance] = useState(initial)
+  const lastColors = useRef('')
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia?.(motionQuery).matches ?? false,
+  )
   useLayoutEffect(() => {
-    const root = document.documentElement
     const media = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const reduce = window.matchMedia?.(motionQuery)
     function change() {
-      const theme =
-        appearance.theme === 'system' ? (media?.matches ? 'dark' : 'light') : appearance.theme
-      const attributes = {
-        theme,
-        motion: reducedMotion?.matches ? 'minimal' : appearance.motion,
-        reducedTransparency: String(appearance.reducedTransparency),
-        density: appearance.density,
-        fontSize: appearance.fontSize,
-        accent: appearance.accent,
-      }
+      const reduced = reduce?.matches ?? false
+      setReducedMotion(reduced)
+      applyAppearance(appearance, media?.matches ?? false, reduced)
+      const root = document.documentElement
+      const colors = [root.dataset.theme, appearance.theme, appearance.accent].join('/')
+      if (colors === lastColors.current) return
+      lastColors.current = colors
       const color = document.querySelector('meta[name="theme-color"]')
-      const refreshColor =
-        !root.dataset.accent ||
-        root.dataset.theme !== theme ||
-        root.dataset.accent !== appearance.accent
-      for (const [key, value] of Object.entries(attributes)) {
-        if (root.dataset[key] !== value) root.dataset[key] = value
+      if (color) {
+        const canvas = getComputedStyle(root).getPropertyValue('--opt-canvas').trim()
+        if (canvas && color.getAttribute('content') !== canvas)
+          color.setAttribute('content', canvas)
       }
-      if (color && refreshColor)
-        color.setAttribute(
-          'content',
-          getComputedStyle(root).getPropertyValue('--opt-canvas').trim(),
-        )
     }
     change()
     media?.addEventListener?.('change', change)
-    reducedMotion?.addEventListener?.('change', change)
+    reduce?.addEventListener?.('change', change)
     return () => {
       media?.removeEventListener?.('change', change)
-      reducedMotion?.removeEventListener?.('change', change)
+      reduce?.removeEventListener?.('change', change)
     }
   }, [appearance])
   useEffect(() => {
+    // Migrate existing profiles without writing defaults on an unconfigured client.
+    const old = readPreference<{ motion?: string }>(APPEARANCE_KEY, {}).motion
+    const shared = sharedMotion()
+    if (shared) mirrorMotion(shared)
+    else if (old === 'fluid' || motionMode(old)) {
+      const motion = motionMode(old) ?? 'full'
+      try {
+        localStorage.setItem(MOTION_KEY, motion)
+        mirrorMotion(motion)
+      } catch {
+        // Read-only storage still supports in-memory settings.
+      }
+    }
     const sync = (event: StorageEvent) => {
-      if (event.key === themeKey)
+      if (event.storageArea) {
+        try {
+          if (event.storageArea !== localStorage) return
+          // A newer write in this tab can overtake a queued notification.
+          if (event.key === MOTION_KEY && event.newValue !== localStorage.getItem(MOTION_KEY))
+            return
+        } catch {
+          return
+        }
+      }
+      if (event.key === MOTION_KEY) {
+        const motion = event.newValue === null ? 'full' : motionMode(event.newValue)
+        if (!motion) return
+        setAppearance((prev) => (prev.motion === motion ? prev : { ...prev, motion }))
+        mirrorMotion(motion)
+      } else if (event.key === themeKey)
         setAppearance((prev) => ({
           ...prev,
           theme:
@@ -118,20 +127,29 @@ export function useAppearance() {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
-  function update(next: Partial<Appearance>) {
-    const settings = { ...appearance, ...next }
+  // Keep legacy vault records byte-compatible until verification has finished.
+  function update(
+    next: Omit<Partial<Appearance>, 'motion'> & { motion?: Appearance['motion'] | 'fluid' },
+  ) {
+    const settings = {
+      ...appearance,
+      ...next,
+      motion:
+        next.motion === 'fluid' ? 'full' : (next.motion ?? sharedMotion() ?? appearance.motion),
+    }
     if (settings.density === 'standard') settings.density = 'comfortable'
     setAppearance(settings)
     try {
+      if (next.motion || !sharedMotion()) localStorage.setItem(MOTION_KEY, settings.motion)
       if (next.theme) {
-        localStorage.setItem(consoleTheme, next.theme)
+        localStorage.setItem(consoleTheme, sharedMode(next.theme))
         if (next.theme === 'system') localStorage.removeItem(themeKey)
-        else localStorage.setItem(themeKey, next.theme)
+        else localStorage.setItem(themeKey, sharedMode(next.theme))
       }
     } catch {
       return false
     }
     return savePreference(APPEARANCE_KEY, settings)
   }
-  return { appearance, update }
+  return { appearance, reducedMotion, update }
 }

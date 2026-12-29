@@ -11,6 +11,7 @@ import {
 } from 'react'
 import {
   ArrowDown,
+  AudioLines,
   ArrowUpRight,
   Boxes,
   Bug,
@@ -45,6 +46,10 @@ import { useCompanion } from './Companion'
 import './workbench.css'
 import './pro.css'
 
+const WorkspaceDiffDrawer = lazy(() => import('./WorkspaceDiffDrawer'))
+const VoiceConversation = lazy(() => import('./VoiceConversation'))
+const Orchestrator = lazy(() => import('./Orchestrator'))
+const BranchTree = lazy(() => import('./BranchTree'))
 const Transcript = lazy(() => import('./Message').then((m) => ({ default: m.Transcript })))
 const PromptFields = lazy(() =>
   import('../knowledge/PromptFields').then((m) => ({ default: m.PromptFields })),
@@ -230,13 +235,16 @@ function WorkbenchView({
   closePalette,
   chat,
 }: WorkbenchProps & { chat: Chat }) {
-  const { gateway, destination, clearDestination } = useShell()
+  const { adapter, gateway, destination, clearDestination } = useShell()
   const queue = useNextMessage(chat, active)
   const { current, busy } = chat
   const usage = useMemo(
     () => sessionUsage(current.messages, chat.price, chat.metrics.today, chat.metrics.monthly),
     [current.messages, chat.price, chat.metrics.today, chat.metrics.monthly],
   )
+  const [studio, setStudio] = useState<'branches' | 'research' | 'voice'>()
+  const closeStudio = () => setStudio(undefined)
+  useEffect(closeStudio, [active, current.id])
   const [library, setLibrary] = useState<{ query: string; advanced?: boolean }>()
   const [drawer, setDrawer] = useState(false)
   const openSearch = useCallback(
@@ -395,6 +403,11 @@ function WorkbenchView({
   }, [active, pinned, current.comparison, current.id, !!current.messages.length, timeline.target])
   useEffect(() => {
     if (!active || destination?.page !== 'workbench' || chat.switching || !chat.ready) return
+    if (destination.voice) {
+      setStudio('voice')
+      clearDestination()
+      return
+    }
     update({ ...draft, text: [draft.text, destination.draft].filter(Boolean).join('\n') })
     clearDestination()
     requestAnimationFrame(() => field.current?.focus())
@@ -465,6 +478,29 @@ function WorkbenchView({
       }
       style={{ '--split': width + '%' } as CSSProperties}
     >
+      {active && chat.tools.workspace && adapter.desktop?.workspace && (
+        <OptionalPanel close={chat.tools.closeWorkspace} fallback={<Busy />}>
+          <WorkspaceDiffDrawer
+            key={current.id}
+            chat={chat}
+            service={adapter.desktop.workspace}
+            initial={chat.tools.workspace.source}
+            items={items}
+            close={chat.tools.closeWorkspace}
+          />
+        </OptionalPanel>
+      )}
+      {active && studio && (
+        <OptionalPanel close={closeStudio} fallback={<Busy />}>
+          {studio === 'voice' && <VoiceConversation chat={chat} close={closeStudio} />}
+          {studio === 'research' && (
+            <Orchestrator chat={chat} close={closeStudio} draft={draft.text} />
+          )}
+          {studio === 'branches' && (
+            <BranchTree chat={chat} close={closeStudio} locate={timeline.locate} />
+          )}
+        </OptionalPanel>
+      )}
       {template && active && (
         <OptionalPanel close={() => setTemplate(undefined)}>
           <PromptFields
@@ -565,6 +601,53 @@ function WorkbenchView({
         {timeline.bar}
         {timeline.outline}
         <SpendBar key={current.id} chat={chat} usage={usage} active={active}>
+          <button
+            type="button"
+            className="studio-trigger"
+            aria-label="多智能体工作室 · 深度研究"
+            title="多智能体工作室 · 深度研究"
+            disabled={busy || chat.conflict || chat.switching || !chat.ready}
+            onClick={() => setStudio('research')}
+          >
+            <Boxes size={16} />
+            <span>深度研究</span>
+          </button>
+          <button
+            type="button"
+            className="studio-trigger"
+            aria-label="实时语音对话"
+            title="实时语音对话"
+            disabled={busy || chat.conflict || chat.switching || !chat.ready || !!chat.review}
+            onClick={() => setStudio('voice')}
+          >
+            <AudioLines size={16} />
+            <span>语音对话</span>
+          </button>
+          {adapter.desktop?.workspace && (
+            <button
+              type="button"
+              className="studio-trigger"
+              aria-label="本地编码工作区"
+              title="本地编码工作区"
+              disabled={chat.switching || !chat.ready}
+              onClick={() => chat.tools.openWorkspace()}
+            >
+              <SquareCode size={16} />
+              <span>工作区</span>
+            </button>
+          )}
+          {current.messages.length > 0 && (
+            <button
+              type="button"
+              className="studio-trigger"
+              aria-label="可视分支树"
+              title="可视分支树"
+              onClick={() => setStudio('branches')}
+            >
+              <GitBranch size={16} />
+              <span>分支树</span>
+            </button>
+          )}
           {chat.mode === 'arena' ? (
             <DeferredPanel
               unavailable={
@@ -600,7 +683,8 @@ function WorkbenchView({
                 }}
               >
                 <Columns3 size={15} />
-                并行竞技<span>（2–3 路）</span>
+                <span className="arena-label">并行竞技</span>
+                <span>（2–3 路）</span>
               </button>
             )
           )}
@@ -640,7 +724,7 @@ function WorkbenchView({
           }}
         >
           <div className="message-flow" inert={chat.switching}>
-            {current.parentId && (
+            {current.parentId && chat.history?.some((row) => row.id === current.parentId) && (
               <button
                 className="branch-back"
                 type="button"

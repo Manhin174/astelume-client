@@ -1,0 +1,184 @@
+.opt-dialog:has(.workspace-editor) {
+  width: min(96vw, 820px);
+  max-width: 100vw;
+}
+.workspace-editor,
+.workspace-history,
+.workspace-file,
+.workspace-root > div,
+.workspace-hits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-root,
+.workspace-file,
+.workspace-history {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--opt-floating);
+  box-shadow: var(--opt-glass-lines), var(--soft-shadow);
+  transition:
+    border-color 170ms,
+    box-shadow 190ms;
+  gap: 10px;
+}
+.workspace-file[data-selected='true'] {
+  border-color: color-mix(in srgb, var(--action) 46%, var(--line));
+  box-shadow: var(--opt-glass-lines), var(--opt-shadow-2);
+}
+.workspace-file > header small {
+  background: var(--tint);
+  color: var(--tint-ink);
+  border-radius: var(--pill);
+  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-file[data-kind='create'] > header small {
+  background: var(--opt-measure-container);
+  color: var(--opt-measure-container-ink);
+}
+.workspace-file[data-kind='delete'] > header small {
+  background: var(--opt-error-container);
+  color: var(--error);
+}
+.workspace-file .opt-check bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.workspace-root > div {
+  flex: 1;
+  min-width: 160px;
+  gap: 3px;
+}
+.workspace-history > div:last-child {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px;
+}
+.workspace-history button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.workspace-editor .input {
+  min-width: 0;
+}
+.workspace-editor form > .input {
+  flex: 1;
+  min-width: 160px;
+}
+.workspace-editor textarea {
+  resize: vertical;
+  max-height: 38dvh;
+  min-height: 90px;
+}
+.workspace-editor input[type='number'] {
+  width: 86px;
+}
+.workspace-editor .opt-check {
+  min-height: 36px;
+  text-align: start;
+  max-width: 100%;
+}
+.workspace-editor .opt-check code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.workspace-lines,
+.workspace-output,
+.workspace-hits {
+  background: var(--inset);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 3px var(--opt-glass-edge);
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 42dvh;
+  padding: 10px;
+  margin: 0;
+}
+.workspace-output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workspace-lines {
+  font: 13px/1.65 var(--mono);
+  padding: 8px 0;
+}
+.workspace-lines > div {
+  display: flex;
+  white-space: pre;
+  min-width: max-content;
+  padding-inline: 10px;
+}
+.workspace-lines b {
+  width: 24px;
+  text-align: center;
+  user-select: none;
+}
+.workspace-lines [data-op='+'] {
+  background: color-mix(in srgb, var(--success) 13%, transparent);
+  box-shadow: inset 3px 0 var(--success);
+}
+.workspace-lines [data-op='-'] {
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  box-shadow: inset 3px 0 var(--error);
+}
+.workspace-hits {
+  gap: 6px;
+}
+.workspace-hits button {
+  display: grid;
+  gap: 4px;
+  text-align: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+.workspace-hits button:hover {
+  border-color: var(--action);
+}
+.workspace-hits code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workspace-review-actions {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  background: var(--opt-floating);
+  backdrop-filter: var(--opt-blur);
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 16px;
+  box-shadow:
+    var(--opt-glass-lines),
+    0 -6px 22px -9px var(--opt-glass-edge);
+}
+.workspace-review-actions small {
+  margin-inline-end: auto;
+}
+@media (max-width: 640px) {
+  .opt-dialog:has(.workspace-editor) {
+    width: 100vw;
+  }
+  .workspace-editor button,
+  .workspace-editor .opt-check {
+    min-height: 44px;
+  }
+  .workspace-root,
+  .workspace-file,
+  .workspace-history {
+    padding: 10px;
+  }
+}

@@ -24,7 +24,9 @@ export function DataPanel({ filter: { row } }: { filter: SettingsFilter }) {
       </section>
       <div {...row('sync')}>
         <Suspense fallback={<small role="status">正在载入加密同步…</small>}>
-          <SyncPanel key={gateway.historyScope + gateway.demo} />
+          <SyncPanel
+            key={JSON.stringify([gateway.historyScope, gateway.demo, gateway.account?.user.id])}
+          />
         </Suspense>
       </div>
     </>

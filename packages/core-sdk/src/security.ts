@@ -113,6 +113,7 @@ export function redactDiagnostic(input: string): string {
 /** Keep message formatting and ordinary URLs intact while masking credential literals. */
 export function redactCredentials(text: string): string {
   return redactContainers(text)
+    .replace(/astsync_[a-z0-9_-]+/gi, '[已隐藏同步令牌]')
     .replace(/\bsk-[\w.-]+/gi, '[已隐藏密钥]')
     .replace(/((?:bearer|basic)\s+)[^\s,;]+/gi, '$1[已隐藏密钥]')
     .replace(

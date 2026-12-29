@@ -231,6 +231,11 @@ export function ArtifactPane({
   return (
     <div className="artifact-pane">
       <header>
+        {item.kind === 'diff' && mode === 'preview' && adapter.desktop?.workspace && (
+          <OpticalButton disabled={disabled} onClick={() => chat.tools.openWorkspace(text)}>
+            审阅工作区补丁
+          </OpticalButton>
+        )}
         <SegmentedPill<Mode>
           label="产物视图"
           value={mode}

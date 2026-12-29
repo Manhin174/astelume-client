@@ -320,7 +320,7 @@ for (const width of [1440, 390]) {
     }) => {
       await start(page)
       const root = page.locator('html')
-      await expect(root).toHaveAttribute('data-motion', 'fluid')
+      await expect(root).toHaveAttribute('data-motion', 'full')
       await navigate(page, 'settings')
       await button(page, '烟熏陶黑').click()
       await expect(root).toHaveAttribute('data-theme', 'dark')
@@ -333,13 +333,13 @@ for (const width of [1440, 390]) {
       await page.keyboard.press('Control+k')
       await expect(page.getByRole('dialog')).toHaveCSS('animation-name', 'none')
       await page.keyboard.press('Escape')
-      await button(page, '流畅').click()
-      await expect(root).toHaveAttribute('data-motion', 'fluid')
+      await button(page, '饱满').click()
+      await expect(root).toHaveAttribute('data-motion', 'full')
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await expect(root).toHaveAttribute('data-motion', 'minimal')
-      await expect(button(page, '流畅')).toHaveAttribute('aria-pressed', 'true')
+      await expect(button(page, '饱满')).toHaveAttribute('aria-pressed', 'true')
       await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await expect(root).toHaveAttribute('data-motion', 'fluid')
+      await expect(root).toHaveAttribute('data-motion', 'full')
       await page.keyboard.press('Control+k')
       await expect(page.getByRole('dialog')).toHaveCSS('animation-name', /opt-appear/)
       await page.keyboard.press('Escape')
@@ -435,7 +435,7 @@ for (const width of [1440, 390]) {
       await expect(scrub).toHaveAttribute('data-aura', 'true')
       await expect(dialog.locator('.opt-scrubber-carrier')).toHaveCSS(
         'transition-duration',
-        '0.16s',
+        '0.245s',
       )
       await expect(dialog.locator('.opt-scrubber-bloom')).toHaveCSS('animation-duration', '0.18s')
       await settle(dialog)

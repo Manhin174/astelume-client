@@ -14,7 +14,7 @@ const settings = {
   theme: [
     'appearance',
     '主题',
-    '外观 跟随系统 日光瓷白 烟熏陶黑 浅色 深色 theme light dark system',
+    '外观 跟随系统 日光瓷白 烟熏陶黑 晴空蓝 暗夜星云 羊皮纸护眼 极客纯黑 daybreak nebula parchment obsidian 浅色 深色 theme light dark system',
   ],
   accent: [
     'appearance',
@@ -22,13 +22,17 @@ const settings = {
     '外观 钴蓝 松青 绿 琥珀 金 曜石 石墨 青灰 accent color cobalt pine amber slate',
   ],
   density: ['appearance', '界面密度', '外观 舒适 紧凑 spacing density compact comfortable'],
-  font: ['appearance', '对话字号', '外观 字体 大小 字号 缩放 font size text'],
+  font: ['appearance', '对话字号', '基础字号 外观 字体 大小 字号 缩放 font size text'],
   motion: [
     'appearance',
     '动效强度',
-    '流畅 极简 动画 减弱运动 motion animation fluid minimal reduced motion',
+    '饱满 柔和 流畅 极简 动画 减弱运动 motion animation full soft fluid minimal reduced motion',
   ],
-  transparency: ['appearance', '减弱透明效果', '外观 玻璃 实色 磨砂 transparency glass blur'],
+  transparency: [
+    'appearance',
+    '减弱透明效果',
+    '外观 玻璃 模糊 强度 实色 磨砂 transparency glass blur',
+  ],
   spectrum: [
     'appearance',
     '星云紫光',
@@ -73,7 +77,7 @@ const settings = {
   sync: [
     'data',
     '跨设备端到端加密同步',
-    '口令 同步包 自托管 端点 云端 加密 sync e2ee https bearer password passphrase',
+    '口令 同步包 自托管 端点 云端 加密 金库 零知识 sync e2ee https bearer password passphrase',
   ],
   health: [
     'maintenance',

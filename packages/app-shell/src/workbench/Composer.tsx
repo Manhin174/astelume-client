@@ -630,21 +630,23 @@ export function Composer({
           )}
         </div>
       )}
-      <FavoriteModels chat={chat} />
-      {chat.mode === 'single' && chat.capability(current).persistent && (
-        <Persistent
-          key={current.model + gateway.settings.baseUrl + gateway.demo}
-          disabled={busy || !chat.ready || chat.conflict || hasImages || !current.group}
-          requested={chat.persistentFor === current.id}
-          dismiss={() => chat.setPersistentFor('')}
-          prompt={composed.trim()}
-          model={current.model}
-          group={current.group}
-          fallbacks={safeFallbacks(chat.groups(current.model))}
-          conversationId={current.id}
-          onDone={clear}
-        />
-      )}
+      <div className="composer-shortcuts">
+        <FavoriteModels chat={chat} />
+        {chat.mode === 'single' && chat.capability(current).persistent && (
+          <Persistent
+            key={current.model + gateway.settings.baseUrl + gateway.demo}
+            disabled={busy || !chat.ready || chat.conflict || hasImages || !current.group}
+            requested={chat.persistentFor === current.id}
+            dismiss={() => chat.setPersistentFor('')}
+            prompt={composed.trim()}
+            model={current.model}
+            group={current.group}
+            fallbacks={safeFallbacks(chat.groups(current.model))}
+            conversationId={current.id}
+            onDone={clear}
+          />
+        )}
+      </div>
       <form
         className={'composer' + (drag ? ' dragging' : '')}
         inert={chat.switching}
@@ -918,7 +920,7 @@ export function Composer({
                 <ModelPicker
                   chat={chat}
                   lane={laneOf(current)}
-                  onPick={(lane) => chat.configure(0, lane)}
+                  onPick={(lane, level) => chat.configure(0, lane, level)}
                 />
               ) : (
                 <span className="subtle">正在载入模型…</span>

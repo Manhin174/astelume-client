@@ -7,6 +7,16 @@ fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "astelume_primary_profile",
+            "astelume_workspace_search",
+            "astelume_workspace_apply_patch",
+            "astelume_workspace_rollback",
+            "astelume_workspace_snapshots",
+            "astelume_workspace_run_check",
+            "astelume_workspace_cancel_check",
+            "astelume_download_update",
+            "astelume_launch_installer",
+            "astelume_sync_token",
+            "astelume_sync_vault",
             "astelume_webpage",
             "astelume_folder_mount",
             "astelume_folder_read",

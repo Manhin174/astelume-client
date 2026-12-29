@@ -233,13 +233,38 @@
   gap: 4px;
   max-width: 100%;
 }
+.branch-pager {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--pill);
+  background: var(--tint);
+  color: var(--tint-ink);
+  white-space: nowrap;
+}
+.message-tools .fork-message {
+  font-size: 12px;
+  padding-inline: 6px;
+  gap: 4px;
+}
+.message-tools:has(.branch-pager),
+.user-message .message-tools {
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .message-tools .opt-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
 .answer-actions {
   margin-top: -8px;
 }
 .message-tools,
 .version-nav {
   gap: 1px;
-  transition: opacity 0.2s;
+  transition:
+    opacity 180ms ease-out,
+    transform 235ms var(--opt-spring-gentle);
 }
 .message-tools .opt-button,
 .version-nav .opt-button {
@@ -251,9 +276,21 @@
   color: var(--muted);
 }
 @media (hover: hover) and (min-width: 768px) {
-  .answer:not(:hover, :focus-within) .message-tools,
-  .user-message:not(:hover, :focus-within) .message-tools {
+  /* Animate the reveal only. A jump in a long transcript can skip a row's
+     rendering before a pending exit transition or button hover can finish. */
+  :is(.answer, .user-message):not(:hover, :focus-within) .message-tools:not(:has(.branch-pager)) {
     opacity: 0;
+    transition: none;
+  }
+  :is(.answer, .user-message):not(:hover, :focus-within)
+    .message-tools:not(:has(.branch-pager))
+    .opt-button {
+    transition: none;
+  }
+  [data-motion='full']
+    :is(.answer, .user-message):not(:hover, :focus-within)
+    .message-tools:not(:has(.branch-pager)) {
+    transform: translateY(3px);
   }
 }
 .stream-caret {
@@ -509,19 +546,31 @@
 .message-flow .code-frame pre {
   font-size: var(--chat-code);
 }
-.message-flow .stream-text:after,
+.message-flow [data-streaming='true'] .stream-text {
+  animation: opt-appear 175ms var(--opt-spring-gentle);
+  --opt-from: translateY(2px);
+}
+.message-flow [data-streaming='true'] .stream-text::after,
 .message-flow .stream-caret {
   display: inline-block;
   vertical-align: -0.12em;
-  width: 0.48em;
-  height: 1.05em;
-  background: var(--action);
-  border-radius: 3px;
+  width: 0.32em;
+  height: 1em;
+  background: linear-gradient(
+    165deg,
+    var(--action),
+    color-mix(in srgb, var(--action) 70%, var(--opt-aurora-iris))
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--action) 25%, transparent);
+  border-radius: var(--pill);
   margin-left: 4px;
-  animation: stream-breathe 1.5s ease-in-out infinite;
+  animation: stream-breathe 1.25s ease-in-out infinite;
 }
-.message-flow .stream-text::after {
+.message-flow [data-streaming='true'] .stream-text::after {
   content: '';
+}
+[data-motion='soft'] .message-flow [data-streaming='true'] .stream-text::after {
+  animation-duration: 2.2s;
 }
 .message-flow .stream-text + .stream-caret {
   position: absolute;

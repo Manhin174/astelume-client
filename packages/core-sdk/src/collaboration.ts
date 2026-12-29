@@ -242,7 +242,7 @@ export function branch(
   updatedAt: string,
 ): Conversation {
   const index = c.messages.findIndex((m) => m.id === messageId)
-  if (index < 0) throw new Error('消息已不存在')
+  if (index < 0 || !id || c.id === id) throw new Error('消息已不存在或分支编号无效')
   const last = c.messages[index]!
   const messages = c.messages
     .slice(0, index + 1)
@@ -262,16 +262,23 @@ export function branch(
     title: c.title + ' · 分支',
     parentId: c.id,
     parentMessageId: messageId,
+    branchRootId: c.branchRootId ?? c.parentId ?? c.id,
     pinned: false,
     starred: false,
     comparison: undefined,
     extraLanes: undefined,
     pipeline: undefined,
-    messages,
+    messages: messages.map((m, i) => ({
+      ...m,
+      parentId: m.parentId ?? messages[i - 1]?.id,
+      branchId: id,
+      siblingBranchIds: i === index ? [c.id] : undefined,
+    })),
   })
 }
 
 function snapshot({
+  priorStages,
   passages,
   cost,
   failure,
@@ -291,6 +298,7 @@ function snapshot({
   steps,
 }: Reply): Reply {
   return {
+    priorStages,
     cost,
     passages,
     failure,

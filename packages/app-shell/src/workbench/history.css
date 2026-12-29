@@ -29,6 +29,15 @@
   min-height: 32px;
   border-radius: 10px;
   color: var(--muted);
+  transition:
+    background-color 155ms,
+    color 145ms,
+    transform 210ms var(--opt-spring);
+}
+.history-panel .selected > .history-line {
+  box-shadow:
+    inset 2px 0 var(--action),
+    var(--opt-glass-lines);
 }
 .history-panel button:hover,
 .history-panel button[aria-pressed='true'],
@@ -43,9 +52,13 @@
 .history-panel .new-chat,
 .history-panel .history-global {
   color: var(--action);
-  background: var(--panel);
+  background: linear-gradient(
+    130deg,
+    var(--panel),
+    color-mix(in srgb, var(--tint) 26%, var(--panel))
+  );
   border: 1px solid var(--line);
-  box-shadow: var(--soft-shadow);
+  box-shadow: var(--opt-glass-lines), var(--soft-shadow);
   min-height: 42px;
   border-radius: 14px;
 }

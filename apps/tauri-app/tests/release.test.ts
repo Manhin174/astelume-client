@@ -8,7 +8,7 @@ const native = 'apps/tauri-app/src-tauri/'
 
 it('keeps workspace versions, internal dependency pins, Tauri and both lockfiles on one release', () => {
   const { version } = json('package.json')
-  expect(version).toBe('0.5.0')
+  expect(version).toBe('0.6.0')
   expect(read('apps/web-pwa/public/sw.js')).toContain("const VERSION = '" + version + "'")
   const npm = json('package-lock.json')
   expect(npm.version).toBe(version)
@@ -29,7 +29,7 @@ it('keeps workspace versions, internal dependency pins, Tauri and both lockfiles
   expect(json(native + 'tauri.conf.json').version).toBe(version)
   const companion = json('apps/harmony-companion/AppScope/app.json5').app
   expect(companion.versionName).toBe(version)
-  expect(companion.versionCode).toBe(5)
+  expect(companion.versionCode).toBe(6)
   for (const prefix of ['', 'entry/'])
     expect(json('apps/harmony-companion/' + prefix + 'oh-package.json5').version).toBe(version)
   const android = read('apps/android-companion/app/build.gradle.kts')
@@ -73,6 +73,14 @@ it('renders the matching download page from verified, local release filenames', 
   expect(output).toContain('Windows &lt;Astelume&gt; &amp; PWA')
   expect(output).toContain('href="./' + artifact.file + '" download')
   expect(output).toContain('未签名')
+  expect(output).toContain('仍待签名审批')
+  expect(output).not.toContain('已签名 ·')
+  expect(output).toContain(
+    'https://github.com/Manhin174/astelume-client/blob/main/CODE_SIGNING_POLICY.md',
+  )
+  expect(output).toContain('https://signpath.org/')
+  expect(output).toContain('Free code signing provided by')
+  expect(() => renderDownloadPage([{ ...artifact, signed: true }])).toThrow()
   expect(output).not.toContain('Get-AuthenticodeSignature')
   expect(output).not.toContain('>GitHub Releases<')
   const bar = output.match(/<nav\b[\s\S]+?<\/nav>/)![0]
@@ -130,6 +138,10 @@ it('pins GitHub downloads to this release and escapes the signed publisher', asy
     expect(html).toContain('href="' + path + '"')
   expect(html).toContain('已签名 · SignPath Foundation')
   expect(html).toContain('Get-AuthenticodeSignature')
+  expect(html).toContain('https://about.signpath.io/')
+  expect(html).toContain('certificate by')
+  expect(html).toContain('ZIP 容器')
+  expect(html).not.toContain('待签名审批')
   expect(html).not.toContain('未签名')
   expect(render({ ...options, signer: 'Acme <test>' })).toContain('已签名 · Acme &lt;test&gt;')
   expect(render({ ...options, signed: false })).toContain('未签名')
@@ -150,6 +162,60 @@ it('pins GitHub downloads to this release and escapes the signed publisher', asy
   }
   for (const candidate of ['javascript:alert(1)', releaseUrl + '?next=external', downloadBase])
     expect(() => render({ releaseUrl: candidate })).toThrow()
+})
+
+it('builds an accessible standalone optical page with no third-party resources or untrusted markup', async () => {
+  const { VERSION, renderDownloadPage } = await import(
+    new URL('scripts/download-page.mjs', root).href
+  )
+  const release = 'https://github.com/Manhin174/astelume-client/releases'
+  const artifact = {
+    file: 'Astelume_' + VERSION + '_x64-setup.exe',
+    title: '" <script>unsafe</script>',
+    subtitle: 'x64 & <img>',
+    sizeMB: '2.01',
+    sha256: 'C'.repeat(64),
+  }
+  const page: string = renderDownloadPage([artifact], {
+    downloadBase: release + '/download/v' + VERSION + '/',
+    releaseUrl: release + '/tag/v' + VERSION,
+  })
+  expect(page.match(/<script\b/g)).toHaveLength(1)
+  expect(page).not.toMatch(
+    /<script[^>]+src=|<img\b|<link[^>]+\bstylesheet\b|@import\b|url\(["']?https?:/i,
+  )
+  expect(page).toContain('&quot; &lt;script&gt;unsafe&lt;/script&gt;')
+  expect(page).toContain('x64 &amp; &lt;img&gt;')
+  expect(page).toContain('name="referrer" content="no-referrer"')
+  const links = page.match(/<a\b[^>]*href="https:[^>]+>/g)!
+  expect(links.length).toBeGreaterThanOrEqual(7)
+  for (const link of links) {
+    expect(link).toContain('rel="noopener noreferrer"')
+    expect(link).toContain('referrerpolicy="no-referrer"')
+  }
+  for (const part of [
+    '<main',
+    '<h1',
+    'aria-labelledby="package-0"',
+    'aria-controls="sites"',
+    'aria-controls="command-0"',
+    'role="status" aria-live="polite" aria-atomic="true"',
+    'class="card opt-spotlight"',
+    'data-motion="full"',
+    'prefers-reduced-motion',
+    'prefers-color-scheme',
+    '--opt-spring-snappy',
+    ':focus-visible',
+    'position:sticky',
+    'class="hash">' + artifact.sha256,
+    'data-copy="Get-FileHash .\\' + artifact.file + ' -Algorithm SHA256"',
+  ])
+    expect(page).toContain(part)
+  expect(page.indexOf('<script>')).toBeLessThan(page.indexOf('<style>'))
+  for (const sha256 of ['a'.repeat(63), 'B'.repeat(65), 'g'.repeat(64), ['a'.repeat(64)]]) {
+    expect(() => renderDownloadPage([{ ...artifact, sha256 }])).toThrow()
+  }
+  expect(() => renderDownloadPage([artifact], { signed: 'false' })).toThrow()
 })
 
 it('keeps production UI, pricing and preview sources within the release guardrails', () => {
@@ -184,6 +250,9 @@ it('keeps production UI, pricing and preview sources within the release guardrai
   }
   visit(native + 'src')
   check('scripts/download-page.mjs')
+  check('scripts/download.css')
+  check('scripts/download-client.js')
+  check('scripts/earlyAppearance.ts')
   check('apps/web-pwa/public/sw.js')
   check('apps/tauri-app/quick.html')
   expect(violations).toEqual([])

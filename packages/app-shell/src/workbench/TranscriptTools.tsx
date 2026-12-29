@@ -78,7 +78,7 @@ export function useTranscriptTools(
   function locate(
     conversation: Conversation,
     message: string,
-    library: (root: HTMLElement, node: HTMLElement) => () => void,
+    library?: (root: HTMLElement, node: HTMLElement) => () => void,
   ) {
     const index = conversation.messages.findIndex((m) => m.id === message)
     if (index < 0) return

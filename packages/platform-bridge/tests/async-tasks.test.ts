@@ -51,7 +51,7 @@ it('upgrades an actual v2 header, sequence, vault and quarantined data without r
   )
   db.close()
   const upgraded = await openDatabase()
-  expect(upgraded?.version).toBe(3)
+  expect(upgraded?.version).toBe(5)
   for (const [table, expected] of [
     ['vault', 'marker'],
     ['quarantine', 'bad'],

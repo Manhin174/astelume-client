@@ -23,6 +23,45 @@ fn message(id: &str) -> Value {
 }
 
 #[test]
+fn branch_edges_survive_v3_v4_migration_and_reopen() {
+    for version in [3, 4] {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::open(dir.path()).unwrap();
+        let mut child = message("answer");
+        child["branchId"] = json!("fork");
+        child["priorStages"] = json!([{"model":"research","usage":{"inputTokens":42,"outputTokens":11,"totalTokens":53},"usageEstimated":false,"cost":{"total":0.5,"currency":"USD","minimum":false}}]);
+        child["parentId"] = json!("prompt");
+        child["siblingBranchIds"] = json!(["main", "sibling"]);
+        let mut batch = change("fork", 0, json!([message("prompt"), child]));
+        let meta = batch.metadata.as_mut().unwrap();
+        meta.schema_version = version;
+        meta.summary.branch_root_id = Some("main".to_owned());
+        db.apply(batch).unwrap();
+        db.0.lock()
+            .unwrap()
+            .pragma_update(None, "user_version", version)
+            .unwrap();
+        drop(db);
+        let db = Database::open(dir.path()).unwrap();
+        let row = serde_json::to_value(db.load(Some("fork")).unwrap().remove(0)).unwrap();
+        assert_eq!(row["branchRootId"], "main");
+        assert_eq!(row["messages"][1]["parentId"], "prompt");
+        assert_eq!(row["messages"][1]["branchId"], "fork");
+        assert_eq!(row["messages"][1]["priorStages"], child["priorStages"]);
+        assert_eq!(
+            row["messages"][1]["siblingBranchIds"],
+            json!(["main", "sibling"])
+        );
+        child["parentId"] = json!("answer");
+        assert!(db.apply(change("fork", 1, json!([child]))).is_err());
+        assert_eq!(
+            db.load(Some("fork")).unwrap()[0].metadata.summary.revision,
+            1
+        );
+    }
+}
+
+#[test]
 fn tool_timeline_and_legacy_steps_survive_sqlite_reopen() {
     let dir = tempfile::tempdir().unwrap();
     let db = Database::open(dir.path()).unwrap();
@@ -202,7 +241,7 @@ fn migrates_v1_in_place_all_protocols_and_isolates_invalid_rows() {
         assert_eq!(
             raw.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
                 .unwrap(),
-            3
+            SCHEMA_VERSION
         );
     }
     let conn = Connection::open(path).unwrap();

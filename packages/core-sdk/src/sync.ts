@@ -1,15 +1,19 @@
 //! Portable data only. This module has no platform, keychain or remote-host imports.
-import { decodeBase64Bytes, redactSecrets } from './security'
+import { decodeBase64Bytes, redactSecrets, safePreferenceLabel } from './security'
 import { clean, invalid, object, personalData } from './sync-policy'
 import type { ChatMessage, ChatProtocol, LaneSettings, ReasoningIntent } from './types'
 
 export const syncFormat = 'astelume.sync.v1'
 export const syncIterations = 600_000
-export const maxEnvelopeBytes = 24 * 1024 * 1024
+export const maxEnvelopeBytes = 25 * 1024 * 1024
 export type PortableAppearance = {
   accent?: 'cobalt' | 'pine' | 'amber' | 'slate'
   fontSize?: 'small' | 'standard' | 'large'
-  theme: 'system' | 'light' | 'dark'
+  theme: 'system' | 'light' | 'dark' | 'daybreak' | 'nebula' | 'parchment' | 'obsidian'
+  glassBlur?: number
+  baseFontSize?: number
+  reasoningNebula?: boolean
+  motion?: 'fluid' | 'full' | 'soft' | 'minimal'
   density: 'standard' | 'compact' | 'comfortable'
   reducedTransparency: boolean
 }
@@ -21,6 +25,11 @@ export type PortableNote = {
   type: 'prompt' | 'reference'
 }
 export type PortableConversation = LaneSettings & {
+  branchRootId?: string
+  parentId?: string
+  parentMessageId?: string
+  starred?: boolean
+  pinned?: boolean
   title: string
   systemPrompt: string
   includeMemory?: boolean
@@ -28,6 +37,8 @@ export type PortableConversation = LaneSettings & {
   messages: ChatMessage[]
 }
 export interface SyncData {
+  favorites: { models: string[] }
+  reasoning: { values: { model: string; level: string | number }[] }
   memory: { text: string }
   instructions: { text: string }
   knowledge: PortableNote
@@ -71,6 +82,8 @@ export interface SyncMerge {
   conflicts: SyncConflict[]
 }
 const kinds: SyncKind[] = [
+  'favorites',
+  'reasoning',
   'knowledge',
   'conversation',
   'appearance',
@@ -102,6 +115,17 @@ function canonical(v: unknown): string {
   )
     return JSON.stringify(v)
   return invalid()
+}
+function portableModel(value: unknown) {
+  if (
+    !safePreferenceLabel(value, 160) ||
+    !/^[a-zA-Z0-9_][a-zA-Z0-9_.:/-]{0,159}$/.test(value) ||
+    value.includes('://') ||
+    clean(value, 160) !== value ||
+    ['constructor', 'prototype', '__proto__'].includes(value)
+  )
+    return invalid()
+  return value
 }
 function preference(v: ModelPreference): ModelPreference {
   if (
@@ -151,6 +175,21 @@ function message(v: ChatMessage): ChatMessage {
     return invalid()
   return {
     id: checkId(v.id),
+    ...(v.parentId !== undefined
+      ? { parentId: v.parentId === v.id ? invalid() : checkId(v.parentId) }
+      : {}),
+    ...(v.branchId !== undefined ? { branchId: checkId(v.branchId) } : {}),
+    ...(v.siblingBranchIds !== undefined
+      ? {
+          siblingBranchIds:
+            Array.isArray(v.siblingBranchIds) &&
+            v.siblingBranchIds.length <= 256 &&
+            !v.siblingBranchIds.includes(v.branchId!) &&
+            new Set(v.siblingBranchIds).size === v.siblingBranchIds.length
+              ? v.siblingBranchIds.map(checkId)
+              : invalid(),
+        }
+      : {}),
     role: v.role,
     createdAt: v.createdAt,
     content: clean(v.content, 1_000_000),
@@ -167,6 +206,48 @@ function message(v: ChatMessage): ChatMessage {
 export function portableData(kind: SyncKind, input: unknown): SyncData[SyncKind] {
   if (!object(input)) return invalid()
   switch (kind) {
+    case 'favorites': {
+      const { models } = input
+      if (!Array.isArray(models) || models.length > 4096 || new Set(models).size !== models.length)
+        return invalid()
+      return { models: models.map(portableModel) }
+    }
+    case 'reasoning': {
+      const { values } = input
+      if (
+        !Array.isArray(values) ||
+        values.length > 4096 ||
+        new Set(values.map((row) => row?.model)).size !== values.length
+      )
+        return invalid()
+      return {
+        values: values.map((row) => {
+          if (!object(row)) return invalid()
+          const { level } = row
+          if (typeof level !== 'string' && typeof level !== 'number') return invalid()
+          if (
+            typeof level === 'string'
+              ? ![
+                  'default',
+                  'off',
+                  'minimal',
+                  'low',
+                  'medium',
+                  'high',
+                  'xhigh',
+                  'max',
+                  'ultra',
+                ].includes(level)
+              : typeof level !== 'number' ||
+                !Number.isInteger(level) ||
+                level < 1024 ||
+                level > 30720
+          )
+            return invalid()
+          return { model: portableModel(row.model), level }
+        }),
+      }
+    }
     case 'instructions':
     case 'memory':
       return personalData(kind, input)
@@ -182,9 +263,30 @@ export function portableData(kind: SyncKind, input: unknown): SyncData[SyncKind]
       }
     }
     case 'appearance': {
-      const { theme, density, reducedTransparency, accent, fontSize } = input as PortableAppearance
+      const {
+        theme,
+        density,
+        reducedTransparency,
+        accent,
+        fontSize,
+        glassBlur,
+        baseFontSize,
+        motion,
+        reasoningNebula,
+      } = input as PortableAppearance
       if (
-        !['light', 'dark', 'system'].includes(theme) ||
+        !['light', 'dark', 'system', 'daybreak', 'nebula', 'parchment', 'obsidian'].includes(
+          theme,
+        ) ||
+        (glassBlur !== undefined &&
+          (!Number.isInteger(glassBlur) || glassBlur < 0 || glassBlur > 48)) ||
+        (baseFontSize !== undefined &&
+          (typeof baseFontSize !== 'number' ||
+            !Number.isInteger(baseFontSize * 2) ||
+            baseFontSize < 13 ||
+            baseFontSize > 20)) ||
+        (motion !== undefined && !['full', 'soft', 'minimal', 'fluid'].includes(motion)) ||
+        (reasoningNebula !== undefined && typeof reasoningNebula !== 'boolean') ||
         !['compact', 'standard', 'comfortable'].includes(density) ||
         (accent !== undefined && !['cobalt', 'pine', 'amber', 'slate'].includes(accent)) ||
         (fontSize !== undefined && !['small', 'standard', 'large'].includes(fontSize)) ||
@@ -195,6 +297,10 @@ export function portableData(kind: SyncKind, input: unknown): SyncData[SyncKind]
         theme,
         density,
         reducedTransparency,
+        ...(glassBlur !== undefined ? { glassBlur } : {}),
+        ...(baseFontSize !== undefined ? { baseFontSize } : {}),
+        ...(motion !== undefined ? { motion } : {}),
+        ...(reasoningNebula !== undefined ? { reasoningNebula } : {}),
         ...(accent ? { accent } : {}),
         ...(fontSize ? { fontSize } : {}),
       }
@@ -213,6 +319,13 @@ export function portableData(kind: SyncKind, input: unknown): SyncData[SyncKind]
       return {
         ...lane(row),
         title: clean(row.title, 500),
+        ...(row.parentId !== undefined ? { parentId: checkId(row.parentId) } : {}),
+        ...(row.parentMessageId !== undefined
+          ? { parentMessageId: checkId(row.parentMessageId) }
+          : {}),
+        ...(row.branchRootId !== undefined ? { branchRootId: checkId(row.branchRootId) } : {}),
+        ...(row.starred === true ? { starred: true } : {}),
+        ...(row.pinned === true ? { pinned: true } : {}),
         ...(row.includeMemory === false ? { includeMemory: false } : {}),
         systemPrompt: clean(row.systemPrompt, 128000),
         ...(row.comparison ? { comparison: lane(row.comparison) } : {}),

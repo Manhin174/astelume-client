@@ -27,6 +27,23 @@ const loadWorkbench = () => import('./workbench/Workbench')
 const Workbench = lazy(() => loadWorkbench().then((m) => ({ default: m.Workbench })))
 const Shortcuts = lazy(() => import('./Shortcuts').then((m) => ({ default: m.Shortcuts })))
 
+function OfflineNotice() {
+  const [offline, setOffline] = useState(() => navigator.onLine === false)
+  useEffect(() => {
+    const update = () => setOffline(navigator.onLine === false)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
+  return offline ? (
+    <span role="status" className="offline-badge">
+      离线 · 正在使用本地资源
+    </span>
+  ) : null
+}
 function currentPage(): Page {
   const key = location.hash.slice(1)
   if (key === 'chat') return 'workbench'
@@ -311,6 +328,7 @@ function Workspace({ adapter }: { adapter: PlatformAdapter }) {
       }}
     >
       <div className="app-shell" data-page={page} data-focus={focus}>
+        <OfflineNotice />
         {shortcuts && (
           <DeferredPanel close={() => setShortcuts(false)}>
             <Shortcuts close={() => setShortcuts(false)} />

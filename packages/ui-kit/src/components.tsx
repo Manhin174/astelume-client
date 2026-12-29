@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
 import { CircleCheck, CircleHelp, CircleX, TriangleAlert } from 'lucide-react'
 
@@ -46,8 +47,39 @@ export function SegmentedPill<T extends string>({
   onChange: (value: T) => void
   className?: string
 }) {
+  const capsule = useRef<HTMLDivElement>(null)
+  // Inline option arrays are recreated on every voice meter or stream update.
+  // Observe the keyed buttons until their order changes, not the array identity.
+  const order = JSON.stringify(options.map((option) => option.value))
+  useLayoutEffect(() => {
+    const host = capsule.current!
+    function align() {
+      const button = host.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+      // Layout-space offsets are stable while an ancestor dialog scales in.
+      if (!button?.offsetWidth || !button.offsetHeight) {
+        delete host.dataset.measured
+        return
+      }
+      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = button
+      host.style.setProperty('--seg-x', offsetLeft + 'px')
+      host.style.setProperty('--seg-y', offsetTop + 'px')
+      host.style.setProperty('--seg-w', offsetWidth + 'px')
+      host.style.setProperty('--seg-h', offsetHeight + 'px')
+      host.dataset.measured = 'true'
+    }
+    align()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', align)
+      return () => window.removeEventListener('resize', align)
+    }
+    const observer = new ResizeObserver(align)
+    observer.observe(host)
+    // A font loading or a sibling wrapping can shift an unchanged button.
+    for (const child of host.children) observer.observe(child)
+    return () => observer.disconnect()
+  }, [value, order, className])
   return (
-    <div role="group" aria-label={label} className={'segmented ' + className}>
+    <div ref={capsule} role="group" aria-label={label} className={'segmented ' + className}>
       {options.map((opt) => (
         <button
           type="button"
@@ -86,7 +118,10 @@ export function StatusPill({
   return (
     <span className={'status status-' + tone} data-tooltip={title}>
       {dot ? (
-        <span className="status-dot" aria-hidden="true" />
+        <span
+          className={'status-dot' + (tone === 'positive' ? ' opt-pulse' : '')}
+          aria-hidden="true"
+        />
       ) : (
         <Icon aria-hidden="true" size={14} strokeWidth={1.9} />
       )}
