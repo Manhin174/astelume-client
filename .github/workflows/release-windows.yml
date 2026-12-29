@@ -53,7 +53,9 @@ jobs:
         run: |
           $loader = @(Get-ChildItem target/release/build -Recurse -File -Filter WebView2Loader.dll |
             Where-Object FullName -Like '*\webview2-com-sys*\out\x64\WebView2Loader.dll')
-          if ($loader.Count -ne 1) { throw 'Expected one x64 WebView2 loader' }
+          if ($loader.Count -lt 1) { throw 'Expected at least one x64 WebView2 loader' }
+          $hashes = @($loader | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash } | Sort-Object -Unique)
+          if ($hashes.Count -ne 1) { throw 'Mismatched x64 WebView2 loader hashes' }
           Copy-Item -LiteralPath $loader[0].FullName -Destination target/release/WebView2Loader.dll
       - run: node scripts/stage-windows.mjs
       # Preserve bundle/nsis under the common release directory. The SignPath

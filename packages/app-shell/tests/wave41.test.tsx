@@ -200,7 +200,7 @@ it('dispatches ranked fuzzy commands across pages and preserves draft when inser
   const user = userEvent.setup()
   render(<AppShell adapter={adapter} />)
   // Wait for the settings route's dynamic import before sending the global shortcut.
-  await screen.findByText('外观偏好', {}, { timeout: 4000 })
+  await screen.findByText('外观偏好', {}, { timeout: 10000 })
   fireEvent.keyDown(window, { key: 'k', metaKey: true })
   const field = await screen.findByRole('combobox', { name: /查找模块/ })
   expect(field).toHaveFocus()

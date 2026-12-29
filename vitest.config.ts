@@ -8,8 +8,13 @@ export default defineConfig({
     environment: 'node',
     restoreMocks: true,
     unstubGlobals: true,
-    // Concurrent cold jsdom imports can starve the UI's async queries on Windows.
-    maxWorkers: process.platform === 'win32' ? Math.min(4, availableParallelism()) : undefined,
-    testTimeout: 15000,
+    // Concurrent cold jsdom imports can starve the UI's async queries on Windows / CI.
+    setupFiles: ['./scripts/vitest-setup.ts'],
+    maxWorkers: process.env.CI
+      ? 2
+      : process.platform === 'win32'
+        ? Math.min(4, availableParallelism())
+        : undefined,
+    testTimeout: 30000,
   },
 })
