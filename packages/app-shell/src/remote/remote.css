@@ -1,0 +1,82 @@
+.remote-workspace,
+.remote-review {
+  overflow-wrap: anywhere;
+}
+.remote-workspace .section-title {
+  margin: 0;
+}
+.remote-workspace p,
+.remote-review p,
+.remote-steps {
+  font-size: 13px;
+  line-height: 1.75;
+}
+.remote-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.remote-grid > * {
+  min-width: 0;
+}
+.remote-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(80px, 1fr);
+  gap: 12px;
+}
+.remote-steps {
+  padding-left: 1.35rem;
+  color: var(--muted);
+  display: grid;
+  gap: 10px;
+}
+.remote-steps li::marker {
+  color: var(--action);
+  font-family: var(--font-mono);
+}
+.remote-warning {
+  background: var(--opt-hint-container);
+  color: var(--opt-hint-container-ink);
+  padding: 12px;
+  border-radius: 10px;
+}
+.remote-tight {
+  gap: 5px;
+}
+.remote-device,
+.remote-task {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.remote-events {
+  max-height: 480px;
+  overflow-y: auto;
+  list-style: none;
+  padding: 0;
+}
+.remote-events li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.remote-events span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.remote-review .utility-result,
+.remote-task .utility-result {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.remote-task summary {
+  min-height: var(--control-height);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--action);
+}
+@media (max-width: 1080px) {
+  .remote-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

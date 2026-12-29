@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "Astelume · AI 工作台",
+  "short_name": "Astelume",
+  "description": "多模型对话、工具接入、实时报价与密钥管理",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#F4F7FC",
+  "background_color": "#F4F7FC",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/prism-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/prism-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

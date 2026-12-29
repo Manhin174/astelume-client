@@ -1,0 +1,49 @@
+.profiles {
+  min-width: 0;
+}
+.profile-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.profile-choice > button:first-child {
+  display: grid;
+  text-align: left;
+  min-width: 0;
+  gap: 4px;
+  flex: 1;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.profile-choice > button[aria-pressed='true'] {
+  border-color: var(--action);
+  background: var(--tint);
+  color: var(--action);
+}
+.profile-choice small {
+  overflow-wrap: anywhere;
+}
+.profile-choice strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.yuan-budgets,
+.budget-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.budget-form .input[type='number'] {
+  appearance: textfield;
+}
+.budget-form .input::-webkit-inner-spin-button,
+.budget-form .input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}

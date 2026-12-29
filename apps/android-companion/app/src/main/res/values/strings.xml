@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Astelume Companion</string>
+    <string name="intro">VPN 共存检查</string>
+    <string name="description">仅检查当前资料可见的 VPN。保留 Tailscale 时可使用其出口节点，或仅为应用配置可信的本机代理。</string>
+    <string name="check">检查并请求系统授权</string>
+    <string name="stop">停止 Astelume 隧道</string>
+    <string name="channel">受控隧道</string>
+    <string name="notice">Astelume 正在管理指定目标，点此查看或停止</string>
+    <string name="idle">尚未请求系统权限</string>
+    <string name="occupied">已有 VPN，保留当前连接</string>
+    <string name="unknown">无法确认网络状态，已阻止接管</string>
+    <string name="remote">远控连接需要保留，请先安全断开远控</string>
+    <string name="missing">待接入转发引擎，不能启用 VPN</string>
+    <string name="denied">未获得 VPN 授权</string>
+    <string name="failed">启动失败，已释放本应用资源</string>
+    <string name="revoked">系统已撤销授权</string>
+    <string name="busy">正在等待授权或启动</string>
+    <string name="running">Astelume 隧道正在运行</string>
+</resources>

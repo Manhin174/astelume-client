@@ -1,0 +1,10 @@
+{
+  "light": {
+    "nav": "#F4F7FC",
+    "text": "black"
+  },
+  "dark": {
+    "nav": "#0E121B",
+    "text": "white"
+  }
+}

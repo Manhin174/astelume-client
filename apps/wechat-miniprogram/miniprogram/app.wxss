@@ -1,0 +1,22 @@
+@import "./tokens.generated.wxss";
+page {
+  background: var(--opt-canvas);
+  color: var(--opt-ink);
+  font-family: var(--opt-font-sans);
+  font-size: 15px;
+  line-height: 1.65;
+}
+button, input, textarea { box-sizing: border-box; width: 100%; border-radius: var(--opt-radius-control); }
+button {
+  font-size: 15px;
+  min-height: 46px;
+  line-height: 1.45;
+  padding: 12px;
+  margin: 0;
+  color: var(--opt-action-container-ink);
+  background: var(--opt-action-container);
+  overflow-wrap: anywhere;
+}
+button::after { border: none; }
+button[disabled] { color: var(--opt-muted); background: var(--opt-inset); }
+input, textarea { padding: 12px; background: var(--opt-inset); min-height: 46px; }

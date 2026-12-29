@@ -1,0 +1,322 @@
+.app-shell:has(.nav-rail.expanded) {
+  --rail: 204px;
+}
+.nav-rail {
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px;
+  min-height: 0;
+  min-width: 0;
+  z-index: 5;
+  gap: 12px;
+}
+.rail-brand,
+.palette-trigger,
+.nav-entry,
+.group-toggle,
+.rail-brand button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rail-brand {
+  padding: 0 4px;
+  gap: 7px;
+}
+.rail-brand .wordmark {
+  font-size: 21px;
+}
+.rail-brand button {
+  margin-left: auto;
+  min-width: 30px;
+  min-height: 36px;
+  justify-content: center;
+  color: var(--muted);
+}
+.nav-rail nav {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: thin;
+}
+.nav-rail nav section + section {
+  margin-top: 13px;
+}
+.palette-trigger {
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--inset) 72%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.palette-trigger kbd {
+  margin-left: auto;
+  font-size: 11px;
+  letter-spacing: -0.03em;
+}
+.group-toggle {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 32px;
+  padding-inline: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.group-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.nav-entry {
+  width: 100%;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 40px;
+  border-radius: 12px;
+  text-align: left;
+  padding: 6px 11px;
+  margin-block: 1px;
+  gap: 11px;
+  color: var(--text);
+}
+.nav-entry svg {
+  color: var(--muted);
+}
+.nav-entry:hover,
+.palette-trigger:hover,
+.group-toggle:hover,
+.rail-brand button:hover {
+  color: var(--action);
+}
+.nav-entry[aria-current='page'],
+.nav-entry.selected {
+  color: var(--action);
+}
+.nav-entry[aria-current='page'] svg,
+.nav-entry.selected svg,
+.nav-entry:hover svg {
+  color: var(--action);
+}
+.nav-rail.compact {
+  padding: 12px 8px;
+  gap: 6px;
+}
+.compact .rail-brand {
+  flex-direction: column;
+  padding: 0;
+}
+.compact .rail-brand button {
+  margin: 0;
+}
+.nav-rail.compact span,
+.nav-rail.compact kbd {
+  display: none;
+}
+.nav-rail.compact :is(.palette-trigger, .nav-entry) {
+  justify-content: center;
+  min-height: 39px;
+}
+.compact nav section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  margin-top: 6px;
+}
+.route-options {
+  display: grid;
+  gap: 4px;
+}
+.route-options .nav-entry {
+  min-height: 44px;
+}
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--action);
+  min-height: 40px;
+}
+.account-link svg {
+  flex: none;
+  color: currentColor;
+}
+.account-link:hover {
+  background: var(--tint);
+  color: var(--tint-ink);
+}
+.ecosystem {
+  position: relative;
+  flex: none;
+}
+.ecosystem-trigger {
+  background: var(--inset);
+}
+.ecosystem-trigger svg:nth-child(2) {
+  margin-left: auto;
+}
+.ecosystem-trigger[aria-expanded='true'] svg:nth-child(2),
+.nav-rail .ecosystem-trigger[aria-expanded='false'] svg:nth-child(2) {
+  transform: rotate(180deg);
+}
+.nav-rail .ecosystem-trigger[aria-expanded='true'] svg:nth-child(2) {
+  transform: none;
+}
+.ecosystem-sites {
+  display: grid;
+  gap: 2px;
+  border-radius: 16px;
+  padding: 6px;
+  background-color: color-mix(in srgb, var(--panel) 94%, transparent);
+}
+.nav-rail .ecosystem-sites {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 188px;
+  max-height: calc(100dvh - 92px);
+  overflow-y: auto;
+}
+.ecosystem-sites > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 10px;
+  min-height: 40px;
+  color: var(--text);
+  font-size: 13px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.ecosystem-sites > :nth-child(5) {
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.ecosystem-sites svg:last-child {
+  margin-left: auto;
+}
+.ecosystem-sites a:hover,
+.ecosystem-sites button:hover,
+.ecosystem-sites [aria-current],
+.ecosystem-trigger[aria-expanded='true'] {
+  color: var(--tint-ink);
+  background: var(--tint);
+}
+.route-options .ecosystem-sites {
+  margin-block: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.route-options .ecosystem-sites > * {
+  min-height: 44px;
+  padding-inline: 6px;
+  gap: 6px;
+}
+.route-options .ecosystem-sites > :nth-child(6) {
+  margin-top: 5px;
+  border-top: 1px solid var(--line);
+}
+.route-options .ecosystem-sites svg:last-child {
+  display: none;
+}
+.route-options h3 {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 8px 6px;
+}
+.route-options input {
+  margin-bottom: 8px;
+}
+@media (min-width: 1024px) and (max-width: 1200px) {
+  .app-shell:has(.nav-rail.expanded) {
+    --rail: 180px;
+  }
+  .rail-brand {
+    gap: 3px;
+  }
+  .rail-brand .wordmark {
+    font-size: 19px;
+  }
+}
+@media (max-width: 1023px) {
+  .mobile-dock {
+    position: fixed;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: min(440px, calc(100% - 30px));
+    height: 65px;
+    padding: 5px 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: var(--pill);
+  }
+  .mobile-dock nav {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    overflow: visible;
+  }
+  .mobile-dock .nav-entry {
+    justify-content: center;
+    flex: 1;
+    min-width: 44px;
+    height: 53px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    font-size: 11px;
+    border-radius: var(--pill);
+  }
+  .nav-entry {
+    min-height: 44px;
+  }
+}
+
+.desktop-only {
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: var(--inset);
+  color: var(--muted);
+  margin-left: auto;
+}
+.nav-rail.compact .desktop-only {
+  display: none;
+}
+.nav-rail.expanded .nav-entry:has(.desktop-only) {
+  gap: 5px;
+  padding-inline: 6px;
+}
+.mobile-native summary {
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--muted);
+}
+.mobile-native summary small {
+  margin-left: 10px;
+}
+
+.nav-rail.compact .group-toggle {
+  min-height: 39px;
+  gap: 1px;
+  justify-content: center;
+  padding: 0;
+}
+.nav-rail.compact .group-toggle svg:first-child {
+  transform: none;
+}
+.nav-rail.expanded .nav-entry:has(.desktop-only) > span {
+  white-space: nowrap;
+}
+@media (min-width: 1024px) and (max-width: 1200px) {
+  .nav-rail.expanded .nav-entry:has(.desktop-only) {
+    flex-wrap: wrap;
+    gap: 2px 7px;
+  }
+  .nav-rail.expanded .desktop-only {
+    margin: 0 3px 0 24px;
+  }
+}

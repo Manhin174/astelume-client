@@ -1,0 +1,104 @@
+{
+  "identifier": "main",
+  "description": "Astelume trusted local main window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://*"
+        }
+      ]
+    },
+    "clipboard-manager:allow-write-text",
+    "dialog:allow-save",
+    "fs:allow-write-text-file",
+    "fs:allow-write-file",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://*:*"
+        },
+        {
+          "url": "http://localhost:*"
+        },
+        {
+          "url": "http://127.0.0.1:*"
+        },
+        {
+          "url": "http://[\\:\\:1]:*"
+        }
+      ]
+    },
+    "allow-astelume-primary-profile",
+    "allow-astelume-webpage",
+    "allow-astelume-folder-mount",
+    "allow-astelume-folder-read",
+    "allow-astelume-folder-release",
+    "allow-astelume-mcp-tools",
+    "allow-astelume-mcp-allow",
+    "allow-astelume-mcp-call",
+    "allow-astelume-mcp-decide",
+    "allow-astelume-companion-settings",
+    "allow-astelume-extra-profile",
+    "allow-astelume-kb-list",
+    "allow-astelume-kb-save",
+    "allow-astelume-kb-delete",
+    "allow-astelume-db-scopes",
+    "allow-astelume-secret-get",
+    "allow-astelume-secret-set",
+    "allow-astelume-secret-delete",
+    "allow-astelume-db-list-conversations",
+    "allow-astelume-db-summaries",
+    "allow-astelume-db-count",
+    "allow-astelume-db-get",
+    "allow-astelume-db-apply",
+    "allow-astelume-db-jobs",
+    "allow-astelume-db-save-job",
+    "allow-astelume-db-remove-job",
+    "allow-astelume-db-delete-conversation",
+    "allow-astelume-tools-scan",
+    "allow-astelume-tools-apply",
+    "allow-astelume-tools-list-backups",
+    "allow-astelume-tools-rollback",
+    "allow-astelume-probe-gateway",
+    "allow-astelume-xboard-plan",
+    "allow-astelume-xboard-forget",
+    "allow-astelume-xboard-sync-status",
+    "allow-astelume-xboard-sync-with-code",
+    "allow-astelume-network-status",
+    "allow-astelume-network-capabilities",
+    "allow-astelume-network-sync",
+    "allow-astelume-network-landing",
+    "allow-astelume-network-install",
+    "allow-astelume-network-apply",
+    "allow-astelume-network-manage",
+    "allow-astelume-network-route",
+    "allow-astelume-network-diagnose",
+    "allow-astelume-remote-hosts",
+    "allow-astelume-remote-pair",
+    "allow-astelume-remote-forget",
+    "allow-astelume-remote-overview",
+    "allow-astelume-remote-submit",
+    "allow-astelume-remote-cancel",
+    "allow-astelume-remote-reconcile",
+    "allow-astelume-remote-decide",
+    "allow-astelume-remote-revoke",
+    "allow-astelume-remote-watch",
+    "allow-astelume-remote-unwatch",
+    "allow-astelume-mcp-scan",
+    "allow-astelume-mcp-apply",
+    "allow-astelume-mcp-probe",
+    "allow-astelume-mcp-rollback",
+    "allow-astelume-mcp-snapshot",
+    "allow-astelume-tray-settings",
+    "allow-astelume-check-update",
+    "allow-astelume-open-citation"
+  ]
+}

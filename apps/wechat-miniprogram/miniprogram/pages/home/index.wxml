@@ -1,0 +1,35 @@
+<view class="screen">
+  <view class="panel glass">
+    <text class="brand">Astelume</text>
+    <text class="state">{{live ? '已连接 · 只读概览' : '离线预览 · 未连接网关或远控'}}</text>
+  </view>
+
+  <view class="panel">
+    <text class="heading">余额与月用量</text>
+    <view class="pair"><text>余额</text><text class="mono">{{balance}}</text></view>
+    <view class="pair"><text>本月消费</text><text class="mono">{{spend}}</text></view>
+    <button disabled="{{busy}}" bindtap="refresh">刷新只读概览</button>
+  </view>
+
+  <view class="panel">
+    <text class="heading">模型广场</text>
+    <input placeholder="按名称或厂商查询" aria-label="搜索模型" value="{{query}}" maxlength="80" bindinput="search" />
+    <text wx:if="{{!models.length}}" class="secondary">没有匹配的可对话模型</text>
+    <button wx:for="{{models}}" wx:key="id" bindtap="selectModel" data-model="{{item.id}}"
+      class="{{item.id === model ? 'primary' : ''}}">{{item.id}} · {{item.provider}}</button>
+    <text class="heading">轻量对话</text>
+    <text class="mono secondary">{{model || '请先选择模型'}}</text>
+    <textarea placeholder="仅发送当前消息，请勿粘贴密钥" aria-label="消息" value="{{message}}" maxlength="2000" bindinput="compose" />
+    <button class="primary" disabled="{{busy || !message || !model}}" bindtap="request">{{live ? '确认后发送' : '预览请求'}}</button>
+    <text wx:if="{{result}}" class="result" user-select>{{result}}</text>
+  </view>
+
+  <view class="panel">
+    <text class="heading">BYO 远控审批 · 仅查看</text>
+    <text wx:if="{{!approvals.length}}" class="secondary">尚无可见审批</text>
+    <view wx:for="{{approvals}}" wx:key="key" class="approval">
+      <text>{{item.action}} · {{item.status}}</text>
+      <text class="mono secondary">{{item.expires}}</text>
+    </view>
+  </view>
+</view>

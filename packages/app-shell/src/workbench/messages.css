@@ -1,0 +1,547 @@
+.user-message {
+  align-self: flex-end;
+  min-width: 0;
+  max-width: min(85%, 680px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.user-text {
+  border-radius: 22px 22px 5px 22px;
+  background: var(--bg);
+  padding: 13px 19px;
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.edit-message {
+  display: grid;
+  gap: 12px;
+  max-width: 100%;
+  width: 580px;
+}
+.answer {
+  min-width: 0;
+  position: relative;
+}
+.answer-heading,
+.answer-actions,
+.version-nav,
+.message-tools,
+.usage,
+.reasoning summary,
+.artifact-card,
+.agent-stage summary,
+.council,
+.adopted-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.answer-heading {
+  flex-wrap: wrap;
+  line-height: 1.55;
+  gap: 6px 9px;
+  margin-bottom: 10px;
+}
+.answer-heading strong {
+  font-size: 15px;
+  font-weight: 550;
+}
+.answer-model {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+}
+.answer-model,
+.usage,
+.adopted-label {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.answer-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-left: 37px;
+}
+.reasoning {
+  font-size: 13px;
+  min-width: 0;
+}
+.reasoning summary,
+.agent-stage summary {
+  list-style: none;
+  flex-wrap: wrap;
+  min-height: 32px;
+  cursor: pointer;
+  color: var(--muted);
+  max-width: 100%;
+  width: fit-content;
+}
+.reasoning .mono {
+  font-size: 12px;
+}
+.reasoning summary::-webkit-details-marker,
+.agent-stage summary::-webkit-details-marker {
+  display: none;
+}
+.reasoning[open] summary svg:last-child,
+.agent-stage[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.reasoning p,
+.reasoning pre {
+  white-space: pre-wrap;
+  color: var(--muted);
+  margin: 8px 0;
+  padding-left: 14px;
+  line-height: 1.8;
+  border-left: 2px solid var(--line);
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow: auto;
+}
+.markdown,
+.stream-text {
+  font-size: 16px;
+  line-height: 1.87;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.stream-text {
+  white-space: pre-wrap;
+}
+.markdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 24px;
+  list-style: revert;
+}
+.markdown a {
+  color: var(--action);
+  text-decoration: underline;
+}
+.markdown strong {
+  font-weight: 600;
+}
+.markdown :not(pre) > code {
+  font-size: 0.86em;
+  font-weight: 500;
+  border-radius: 5px;
+  color: var(--tint-ink);
+  background: var(--inset);
+  padding: 2px 5px;
+}
+.markdown blockquote {
+  border-left: 3px solid var(--line);
+  padding: 4px 16px;
+  color: var(--muted);
+  margin: 0;
+}
+.markdown blockquote p + p,
+.markdown li > p + p {
+  margin-top: 10px;
+}
+.markdown h1,
+.markdown h2 {
+  margin-top: 8px;
+  font-size: 21px;
+}
+.markdown h3 {
+  font-size: 17px;
+}
+.md-table,
+.math-block,
+.math-inline,
+.katex-display {
+  max-width: 100%;
+  overflow: auto;
+}
+.math-block {
+  display: block;
+}
+.math-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+.markdown .katex-display {
+  padding-block: 5px;
+  margin: 0;
+}
+.md-table table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.md-table td,
+.md-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.md-table th {
+  font-weight: 550;
+  background: var(--bg);
+}
+.table-frame {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.table-frame > .row {
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.table-frame > .row button {
+  font-size: 12px;
+  padding: 5px 8px;
+  min-height: 32px;
+}
+@media (max-width: 767px) {
+  .table-frame > .row button {
+    min-height: 44px;
+  }
+}
+.usage {
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
+}
+.usage:empty {
+  display: none;
+}
+.answer-actions,
+.message-tools {
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+}
+.answer-actions {
+  margin-top: -8px;
+}
+.message-tools,
+.version-nav {
+  gap: 1px;
+  transition: opacity 0.2s;
+}
+.message-tools .opt-button,
+.version-nav .opt-button {
+  min-height: 31px;
+  min-width: 31px;
+}
+.version-nav {
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (hover: hover) and (min-width: 768px) {
+  .answer:not(:hover, :focus-within) .message-tools,
+  .user-message:not(:hover, :focus-within) .message-tools {
+    opacity: 0;
+  }
+}
+.stream-caret {
+  width: 7px;
+  height: 14px;
+  background: var(--action);
+  border-radius: 6px;
+  animation: stream-blink 1.25s ease-in-out infinite;
+}
+@keyframes stream-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.artifact-card {
+  width: min(100%, 440px);
+  max-width: 100%;
+  padding: 14px 17px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--action);
+  text-align: left;
+  gap: 14px;
+  background: linear-gradient(120deg, var(--bg), var(--panel));
+}
+.artifact-card:hover {
+  border-color: var(--action);
+  box-shadow: var(--soft-shadow);
+}
+.artifact-card span {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.artifact-card strong {
+  color: var(--text);
+  font-weight: 550;
+}
+.agent-stage {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 17px;
+  box-shadow: var(--soft-shadow);
+}
+.agent-stage .answer-body {
+  padding: 0;
+}
+.agent-stage .markdown {
+  font-size: 15px;
+}
+.adopted-label {
+  color: var(--success);
+  gap: 4px;
+}
+.agent-stage {
+  position: relative;
+}
+.agent-stage + .agent-stage::before {
+  content: '';
+  background: var(--line);
+  height: 26px;
+  position: absolute;
+  left: 33px;
+  bottom: 100%;
+}
+.agent-stage > summary {
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+}
+.step-number {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-weight: 500;
+  background: var(--tint);
+  color: var(--tint-ink);
+  border-radius: 50%;
+}
+.agent-stage > summary strong {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--text);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.agent-stage > .answer {
+  margin-top: 12px;
+}
+@container chat (max-width:560px) {
+  .answer-body {
+    padding-left: 0;
+    gap: 12px;
+  }
+  .markdown,
+  .stream-text {
+    font-size: 15px;
+  }
+  .agent-stage {
+    padding: 12px;
+  }
+  .user-message {
+    max-width: 94%;
+  }
+}
+@media (max-width: 767px) {
+  .message-tools .opt-button,
+  .version-nav .opt-button,
+  .reasoning summary,
+  .agent-stage > summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .message-tools svg {
+    width: 16px;
+    height: 16px;
+  }
+  .usage {
+    font-size: 11px;
+    gap: 4px 10px;
+  }
+}
+
+.markdown a.citation-badge {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 2px;
+  border-radius: 8px;
+  font: 550 12px var(--mono);
+  color: var(--tint-ink);
+  background: var(--tint);
+  min-width: 26px;
+  min-height: 24px;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.source-list {
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--inset) 55%, transparent);
+  border-radius: 16px;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.source-list > summary {
+  cursor: pointer;
+  font-weight: 550;
+  min-height: 44px;
+  padding-block: 11px;
+}
+.source-list > div {
+  padding-bottom: 12px;
+  max-height: min(350px, 44dvh);
+  overflow-y: auto;
+  scroll-padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 8px;
+}
+.source-card {
+  background: var(--panel);
+  outline-offset: -3px;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--action);
+  font-size: 12px;
+  padding: 11px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.source-card span {
+  flex: 1;
+  color: var(--text);
+}
+.source-card small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.source-card:hover,
+.source-card:focus {
+  background: var(--tint);
+  border-color: var(--action);
+}
+
+.message-flow > :is(.user-message, .answer, .arena-turn, .agent-stage) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 200px;
+}
+.message-flow > .user-message {
+  contain-intrinsic-block-size: auto 92px;
+}
+.history-preview {
+  display: grid;
+  place-items: center;
+}
+/* A newly mounted comparison is a scroll target. Measuring a 200px placeholder
+   would clamp the initial jump to the preceding question on small screens. */
+.message-flow > .arena-turn:last-child,
+.message-flow > .user-message:has(+ .arena-turn:last-child),
+.message-flow > .located-message {
+  content-visibility: visible;
+}
+.message-flow .markdown,
+.message-flow .stream-text,
+.message-flow .user-text {
+  font-size: var(--chat-size);
+  line-height: 1.82;
+  letter-spacing: 0.008em;
+}
+.message-flow .markdown :is(p, ul, ol, blockquote),
+.message-flow .stream-text {
+  max-width: 74ch;
+}
+.message-flow .markdown li + li {
+  margin-top: 0.42em;
+}
+.message-flow .markdown blockquote {
+  border-inline-start: 3px solid var(--action);
+  border-radius: 2px 12px 12px 2px;
+  background: var(--bg);
+  padding: 0.8em 1.2em;
+}
+.message-flow .reasoning {
+  padding-block: 4px;
+  line-height: 1.65;
+}
+.message-flow .reasoning[open] {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.message-flow .reasoning pre {
+  padding: 6px 14px;
+}
+.message-flow .table-frame {
+  margin-block: 6px;
+}
+.message-flow .katex-display {
+  padding-block: 0.5em;
+  overflow: auto;
+}
+.message-flow .code-frame code,
+.message-flow .code-frame pre {
+  font-size: var(--chat-code);
+}
+.message-flow .stream-text:after,
+.message-flow .stream-caret {
+  display: inline-block;
+  vertical-align: -0.12em;
+  width: 0.48em;
+  height: 1.05em;
+  background: var(--action);
+  border-radius: 3px;
+  margin-left: 4px;
+  animation: stream-breathe 1.5s ease-in-out infinite;
+}
+.message-flow .stream-text::after {
+  content: '';
+}
+.message-flow .stream-text + .stream-caret {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+@keyframes stream-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+html[data-density='compact'] .message-flow {
+  gap: 16px;
+}
+html[data-density='compact'] .message-flow .markdown {
+  line-height: 1.68;
+  gap: 11px;
+}

@@ -1,0 +1,126 @@
+.sync-panel,
+.sync-conflicts {
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.sync-panel .section-title {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.sync-panel small svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.sync-history,
+.sync-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.sync-history {
+  min-height: var(--control-height);
+}
+.sync-history {
+  gap: 2px;
+}
+.sync-history input {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.sync-history input::before,
+.sync-history input::after {
+  content: '';
+  grid-area: 1/1;
+}
+.sync-history input::before {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+}
+.sync-history input:checked::before {
+  border-color: var(--action);
+  background: var(--action);
+}
+.sync-history input:checked::after {
+  width: 6px;
+  height: 11px;
+  border: solid var(--opt-action-ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.sync-history input:focus-visible {
+  outline: 2px solid var(--action);
+  border-radius: 10px;
+}
+.sync-history input:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.sync-file {
+  position: relative;
+  min-height: var(--control-height);
+  padding: 0 13px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--inset);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.sync-file:focus-within {
+  outline: 2px solid var(--action);
+}
+.sync-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.sync-file[data-disabled='true'] {
+  opacity: 0.65;
+  cursor: default;
+}
+.sync-status {
+  color: var(--action);
+}
+.sync-conflicts h3 {
+  font-size: 15px;
+}
+.sync-conflicts section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.sync-side {
+  padding: 12px;
+  background: var(--inset);
+  border-radius: 12px;
+}
+.sync-side summary {
+  color: var(--action);
+  cursor: pointer;
+  min-height: var(--control-height);
+  padding-top: 7px;
+}
+.sync-side pre {
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}
+@media (max-width: 767px) {
+  .sync-file,
+  .sync-history,
+  .sync-side summary {
+    min-height: 44px;
+  }
+}

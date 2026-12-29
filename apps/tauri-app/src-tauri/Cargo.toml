@@ -1,0 +1,67 @@
+[package]
+name = "astelume"
+version = "0.5.0"
+description = "Astelume multi-platform AI workbench"
+edition = "2021"
+publish = false
+default-run = "astelume"
+
+[lib]
+name = "astelume_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-http = { version = "2", default-features = false, features = ["rustls-tls", "http2", "charset", "stream"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-clipboard-manager = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+semver = "1"
+percent-encoding = "2"
+serde_yaml_ng = "0.10"
+rusqlite = { version = "0.44", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+sha2 = "0.10"
+tempfile = "3"
+toml_edit = "0.23"
+jsonc-parser = { version = "0.34", features = ["cst"] }
+uuid = { version = "1", features = ["v4"] }
+
+regex = "1"
+tokio = { version = "1", features = ["macros", "net", "time", "rt-multi-thread", "sync", "io-util"] }
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", features = ["sink"] }
+similar = "2.7"
+ignore = "0.4.35"
+ring = "0.17"
+base64 = "0.22"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+dirs = "7"
+keyring = { version = "3.6", features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+png = "0.18"
+windows = { version = "0.62", features = ["Win32_UI_Accessibility", "Win32_System_Com"] }
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_Networking_WinInet", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_System_Services", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_LibraryLoader", "Win32_Graphics_Dwm"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-native-keyring-store = "2"
+keyring-core = "1"
+
+[dev-dependencies]
+urlpattern = "0.6"
+
+[profile.release]
+strip = true
+lto = "thin"

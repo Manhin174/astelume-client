@@ -1,0 +1,86 @@
+.canvas-edit {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 370px;
+  font-size: 13px;
+}
+.canvas-text,
+.canvas-diff {
+  flex: 1;
+  min-width: 0;
+  min-height: 126px;
+  background: var(--panel);
+  color: var(--text);
+  font: 14px/1.65 var(--mono);
+  border: 0;
+  border-radius: 12px;
+  padding: 14px;
+  resize: none;
+  tab-size: 2;
+}
+.canvas-text:focus-visible,
+.canvas-diff:focus-visible {
+  outline-offset: -3px;
+}
+.canvas-actions {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--inset);
+}
+.canvas-actions .row {
+  gap: 5px;
+}
+.canvas-actions .feature-pill {
+  font-size: 12px;
+  background: var(--panel);
+}
+.canvas-actions .feature-pill[aria-pressed='true'] {
+  background: var(--tint);
+}
+.canvas-actions p {
+  margin: 0;
+  color: var(--muted);
+}
+.canvas-diff {
+  padding: 10px 0;
+  overflow: auto;
+  font-size: 13px;
+}
+.canvas-diff > div {
+  display: grid;
+  grid-template-columns: 4ch 4ch 2ch minmax(0, 1fr);
+  gap: 4px;
+  padding-inline: 4px 10px;
+}
+.canvas-diff span {
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  font-size: 11px;
+  align-self: start;
+}
+.canvas-diff b {
+  text-align: center;
+}
+.canvas-diff code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.canvas-diff [data-change='+'] {
+  background: color-mix(in srgb, var(--success) 12%, var(--panel));
+}
+.canvas-diff [data-change='-'] {
+  background: color-mix(in srgb, var(--error) 10%, var(--panel));
+}
+.canvas-diff [data-change='+'] b {
+  color: var(--success);
+}
+.canvas-diff [data-change='-'] b {
+  color: var(--error);
+}
+.canvas-edit .signal {
+  padding: 8px 12px;
+}

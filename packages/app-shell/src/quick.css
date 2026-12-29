@@ -1,0 +1,150 @@
+.quick-root {
+  padding: 12px;
+  height: 100dvh;
+}
+.quick-card {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 24px;
+}
+.quick-card header,
+.quick-card footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.quick-card h1 {
+  font-size: 17px;
+}
+.quick-card small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.quick-card section {
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 15px;
+}
+.quick-card details {
+  border-left: 2px solid var(--action);
+  padding: 8px;
+  color: var(--muted);
+}
+.quick-card p {
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.quick-card .quick-question,
+.quick-card textarea {
+  border-radius: 12px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  padding: 12px;
+  resize: none;
+}
+.quick-card [role='alert'] {
+  color: var(--error);
+}
+.quick-card footer button {
+  flex: none;
+}
+
+.quick-empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--muted);
+}
+.quick-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+.quick-card footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.quick-controls {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.quick-controls .select-wrap:first-child {
+  flex: 1;
+}
+.quick-card .opt-scrubber {
+  font-size: 13px;
+}
+@media (max-width: 485px) {
+  .quick-transfer span {
+    display: none;
+  }
+  .quick-card .quick-transfer {
+    padding: 0;
+    width: 44px;
+  }
+}
+.quick-controls .opt-select {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  border-radius: 24px;
+}
+.quick-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.quick-answer ul,
+.quick-answer ol {
+  padding-left: 22px;
+}
+.quick-answer :is(h2, h3, h4) {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.quick-answer :not(pre) > code {
+  background: var(--inset);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.quick-card textarea:focus {
+  border-color: var(--action);
+}
+.quick-card header {
+  flex-wrap: wrap;
+}
+.quick-card .quick-question {
+  margin-bottom: 10px;
+}
+
+@media (max-height: 455px) {
+  .quick-root {
+    padding: 7px;
+  }
+  .quick-card {
+    padding: 12px;
+    gap: 7px;
+  }
+  .quick-card section,
+  .quick-card .quick-question {
+    padding: 8px;
+  }
+  .quick-card .quick-question {
+    margin-bottom: 6px;
+  }
+  .quick-card details {
+    padding: 3px 6px;
+  }
+  .quick-card textarea {
+    padding: 8px;
+    height: 50px;
+  }
+}

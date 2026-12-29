@@ -1,0 +1,34 @@
+.sandbox-run {
+  margin-bottom: 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+.sandbox-run iframe[hidden] {
+  display: none;
+}
+.sandbox-run iframe:not([hidden]) {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  min-height: 255px;
+}
+.sandbox-result {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--inset);
+  font-size: 13px;
+}
+.sandbox-result pre {
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.6 var(--mono);
+}
+.sandbox-result svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}

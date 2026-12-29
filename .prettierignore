@@ -1,0 +1,9 @@
+**/dist
+**/src-tauri/gen
+**/src-tauri/target
+**/node_modules
+**/tokens.generated.css
+**/companion.generated.js
+.work
+package-lock.json
+design

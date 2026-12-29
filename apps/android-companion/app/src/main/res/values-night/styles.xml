@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Astelume" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/opt_canvas</item>
+        <item name="android:textColorPrimary">@color/opt_ink</item>
+        <item name="android:colorAccent">@color/opt_action</item>
+    </style>
+</resources>

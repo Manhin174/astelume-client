@@ -1,0 +1,51 @@
+.net-plan {
+  padding: var(--pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  border-radius: var(--radius);
+  background: var(--inset);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.net-plan .account-link {
+  max-width: 100%;
+  min-height: 34px;
+  padding-inline: 0;
+}
+.net-plan svg {
+  flex: none;
+}
+.net-plan small,
+.net-expiry {
+  color: var(--muted);
+}
+.net-expiry {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.net-expiry[data-soon='true'] {
+  color: var(--tint-ink);
+  font-weight: 600;
+  background: var(--tint);
+  padding: 3px 8px;
+  border-radius: var(--pill);
+}
+.net-plan [role='progressbar'] {
+  height: 8px;
+  background: var(--line);
+  border-radius: var(--pill);
+  overflow: hidden;
+}
+.net-plan [role='progressbar'] > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--action);
+}
+@media (max-width: 767px) {
+  .net-plan .account-link {
+    min-height: 44px;
+  }
+}

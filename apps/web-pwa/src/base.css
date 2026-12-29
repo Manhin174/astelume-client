@@ -1,0 +1,10 @@
+@import 'tailwindcss' source(none);
+@source "../../../packages/app-shell/src";
+@source "../../../packages/ui-kit/src";
+
+@theme {
+  --font-sans: var(--opt-font-sans);
+  --font-mono: var(--opt-font-mono);
+  --color-cobalt: var(--opt-action);
+  --color-porcelain: var(--opt-canvas);
+}

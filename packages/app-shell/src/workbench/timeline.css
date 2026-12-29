@@ -1,0 +1,90 @@
+.execution-timeline {
+  margin: 6px 0 12px;
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--inset) 58%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.execution-timeline > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+}
+.execution-timeline > summary small {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.execution-timeline[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.execution-timeline .reasoning summary {
+  width: 100%;
+  min-height: 36px;
+}
+.execution-thought summary .mono {
+  margin-left: auto;
+}
+.execution-timeline .execution-step {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.step-number {
+  min-width: 24px;
+  text-align: center;
+  border-radius: 7px;
+  padding: 2px;
+  color: var(--tint-ink);
+  background: var(--tint);
+}
+.execution-step strong {
+  flex: 1 1 10ch;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 550;
+}
+.step-status {
+  font-size: 11px;
+  border: 1px solid currentColor;
+  border-radius: var(--pill);
+  padding-inline: 7px;
+}
+.step-status[data-state='complete'] {
+  color: var(--positive, var(--tint-ink));
+}
+.step-status[data-state='running'] {
+  color: var(--action);
+}
+.step-status[data-state='failed'] {
+  color: var(--error);
+}
+.step-preview {
+  padding-top: 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.step-preview pre {
+  background: var(--panel);
+  border-radius: 8px;
+  overflow: auto;
+  user-select: text;
+}
+@media (pointer: coarse) {
+  .execution-timeline summary,
+  .execution-timeline .reasoning summary {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .execution-timeline summary svg:last-child {
+    transition: transform 155ms var(--opt-spring);
+  }
+  .execution-timeline [open] .step-preview {
+    animation: optical-message 160ms var(--opt-spring);
+  }
+}

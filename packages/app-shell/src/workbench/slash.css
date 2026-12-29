@@ -1,0 +1,96 @@
+.slash-panel {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: var(--opt-blur);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  box-shadow:
+    var(--opt-glass-shadow),
+    inset 0 1px var(--opt-glass-rim);
+  overflow: hidden;
+}
+.slash-panel [role='listbox'] {
+  max-height: calc(8 * max(40px, var(--control-height)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.slash-heading,
+.slash-panel button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.slash-heading {
+  color: var(--muted);
+  font-size: 12px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+.slash-panel button {
+  width: 100%;
+  min-height: max(40px, var(--control-height));
+  border-radius: 12px;
+  text-align: left;
+  color: var(--text);
+  font-size: 14px;
+}
+.slash-panel button span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.slash-panel button > svg {
+  flex: none;
+  color: var(--action);
+}
+.slash-panel button small {
+  white-space: nowrap;
+  margin-left: auto;
+  font-size: 12px;
+}
+.slash-panel button small {
+  max-width: 43%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.slash-panel .slash-fill {
+  color: var(--tint-ink);
+  font-size: 13px;
+  min-height: 44px;
+  background: var(--bg);
+  margin-bottom: 4px;
+}
+.slash-panel button:hover {
+  background: var(--inset);
+}
+.slash-panel button[aria-selected='true'] {
+  background: var(--tint);
+  color: var(--tint-ink);
+}
+.slash-panel [aria-selected='true'] small {
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='minimal']) .slash-panel {
+    animation: command-reveal 150ms var(--opt-spring);
+    transform-origin: bottom left;
+  }
+  @keyframes command-reveal {
+    from {
+      transform: translateY(3px) scale(0.99);
+      opacity: 0.6;
+    }
+  }
+}
+@media (max-width: 360px), (pointer: coarse) {
+  .slash-heading span {
+    display: none;
+  }
+}

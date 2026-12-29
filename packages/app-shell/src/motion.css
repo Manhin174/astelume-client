@@ -1,0 +1,95 @@
+/* Animate the page surface without remounting the persistent chat or remote host. */
+.workbench-host:not([hidden]),
+.content-page,
+.settings-group:not([hidden]) {
+  animation: optical-page 170ms var(--opt-spring);
+}
+@keyframes optical-page {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.settings-tabs button,
+.nav-entry {
+  position: relative;
+  isolation: isolate;
+}
+.settings-tabs button::before,
+.nav-entry::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tint);
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 155ms var(--opt-spring);
+}
+.settings-tabs button[aria-selected='true']::before,
+.nav-entry[aria-current='page']::before,
+.nav-entry.selected::before {
+  opacity: 1;
+}
+.message-flow .user-message[data-recent='true'],
+.message-flow .answer-body[data-recent='true'] {
+  animation: optical-message 180ms var(--opt-spring);
+}
+@keyframes optical-message {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.answer[data-streaming='true'] .answer-heading > svg:first-child {
+  animation: optical-breathe 1.65s ease-in-out infinite alternate;
+}
+@keyframes optical-breathe {
+  from {
+    opacity: 0.58;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+.starter-grid button,
+.model-card {
+  position: relative;
+  transition: transform 180ms var(--opt-spring);
+}
+.starter-grid button::after,
+.model-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--action) 42%, transparent),
+    0 6px 22px -9px color-mix(in srgb, var(--action) 25%, transparent);
+  transition: opacity 180ms ease-out;
+}
+@media (hover: hover) {
+  .starter-grid button:hover::after,
+  .model-card:hover::after {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='minimal']) .starter-grid button:hover:not(:active),
+  html:not([data-motion='minimal']) .model-card:hover {
+    transform: translateY(-2px);
+  }
+}

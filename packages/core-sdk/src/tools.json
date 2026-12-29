@@ -1,0 +1,104 @@
+{
+  "integrations": [
+    {
+      "id": "claude",
+      "name": "Claude Code",
+      "path": "~/.claude/settings.json",
+      "protocol": "anthropic-messages",
+      "credential": "ASTELUME_API_KEY",
+      "fields": {
+        "env.ANTHROPIC_BASE_URL": "$BASE",
+        "apiKeyHelper": "node -e \"process.stdout.write(process.env.ASTELUME_API_KEY || '')\""
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "path": "~/.codex/config.toml",
+      "protocol": "openai-responses",
+      "credential": "ASTELUME_API_KEY",
+      "fields": {
+        "model_provider": "astelume",
+        "model_providers.astelume.name": "Astelume",
+        "model_providers.astelume.base_url": "$V1",
+        "model_providers.astelume.wire_api": "responses",
+        "model_providers.astelume.env_key": "ASTELUME_API_KEY"
+      }
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor / Cline",
+      "path": "~/.cursor/astelume-provider.json",
+      "protocol": "openai-chat",
+      "credential": "在客户端粘贴密钥",
+      "fields": {
+        "apiProvider": "openai",
+        "openAiBaseUrl": "$V1",
+        "apiKeyEnv": "ASTELUME_API_KEY"
+      }
+    },
+    {
+      "id": "cline",
+      "name": "Cline",
+      "path": "~/.cline/data/settings/models.json",
+      "protocol": "openai-chat",
+      "credential": "在客户端粘贴密钥",
+      "fields": {
+        "providers.astelume.provider.name": "Astelume",
+        "providers.astelume.provider.baseUrl": "$V1",
+        "providers.astelume.provider.modelsSourceUrl": "$MODELS",
+        "providers.astelume.provider.protocol": "openai-chat",
+        "providers.astelume.provider.client": "openai-compatible"
+      }
+    },
+    {
+      "id": "cherry",
+      "name": "Cherry Studio",
+      "path": "~/.config/cherry-studio/astelume-provider.json",
+      "protocol": "openai-chat",
+      "credential": "在客户端粘贴密钥",
+      "fields": {
+        "id": "astelume",
+        "name": "Astelume",
+        "type": "openai",
+        "baseUrl": "$V1",
+        "apiKeyEnv": "ASTELUME_API_KEY"
+      }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode CLI",
+      "path": "~/.config/opencode/opencode.json",
+      "protocol": "openai-chat",
+      "credential": "ASTELUME_API_KEY",
+      "fields": {
+        "providers.astelume.package": "@opencode/ai/providers/openai-compatible",
+        "providers.astelume.name": "Astelume",
+        "providers.astelume.settings.baseURL": "$V1",
+        "providers.astelume.settings.apiKey": "{env:ASTELUME_API_KEY}",
+        "providers.astelume.discovery.format": "openai"
+      },
+      "legacyFields": {
+        "provider.astelume.npm": "@ai-sdk/openai-compatible",
+        "provider.astelume.name": "Astelume",
+        "provider.astelume.options.baseURL": "$V1",
+        "provider.astelume.options.apiKey": "{env:ASTELUME_API_KEY}"
+      }
+    }
+  ],
+  "guides": {
+    "dsh": {
+      "name": "DSH",
+      "version": "0.4.0",
+      "package": "dsh-astelume",
+      "github": "github:Manhin174/dsh-astelume#v0.4.0",
+      "download": "https://astelume.cc.cd/astelume/dsh-astelume-0.4.0.tgz",
+      "manifest": "https://astelume.cc.cd/astelume/dsh-release.json",
+      "sha256": "0c1317bd11c94f036a7c09c31fd28f4d78f2fe4dc2ad96c6eb776e6ba7d05572"
+    },
+    "gemini": {
+      "name": "Gemini CLI",
+      "baseUrl": "https://astelume.cc.cd"
+    }
+  }
+}

@@ -1,0 +1,214 @@
+.pro-review {
+  display: grid;
+  gap: 7px;
+  margin: 0 auto 8px;
+  max-height: 36dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--inset);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pro-review strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tint-ink);
+}
+.pro-review pre,
+.kb-passage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--panel);
+  font: 13px/1.65 var(--mono);
+  padding: 10px;
+  border-radius: 10px;
+  margin: 0;
+}
+.pro-review pre {
+  max-height: 12dvh;
+  overflow: auto;
+}
+.pro-review p {
+  margin: 0;
+}
+.pro-review .row {
+  gap: 6px;
+}
+.compose-base:has(.pro-review) {
+  max-height: 74dvh;
+  overflow: auto;
+}
+.webpage-action {
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.kb-index {
+  border-top: 1px solid var(--line);
+  padding-top: var(--gap);
+}
+.kb-drop {
+  padding: 18px 10px;
+  background: var(--inset);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  text-align: center;
+}
+.kb-index .spread > span,
+.tool-choice > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tool-choice {
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+.tool-choice .opt-button,
+.kb-index .opt-button {
+  flex-shrink: 0;
+}
+.kb-links {
+  margin-block: 6px;
+}
+.kb-index [data-reference='true'] {
+  border-radius: 10px;
+  background: var(--tint);
+  outline: 2px solid var(--action);
+  padding-inline: 8px;
+}
+.kb-links button {
+  border-radius: var(--pill);
+  min-height: 36px;
+  background: var(--tint);
+  color: var(--tint-ink);
+  padding: 6px 12px;
+  font-size: 12px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kb-passage mark {
+  box-decoration-break: clone;
+  padding-block: 2px;
+  scroll-margin: 48px;
+}
+.kb-passage mark,
+.library-results mark {
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-weight: 650;
+  border-radius: 3px;
+}
+.folder-files {
+  max-height: 30dvh;
+  overflow: auto;
+}
+.folder-files button {
+  overflow-wrap: anywhere;
+}
+.code-frame pre,
+.md-table {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  max-width: 100%;
+}
+@media (max-width: 768px) {
+  .opt-dialog.dialog-modal:has(.model-studio),
+  .quick-group:popover-open {
+    inset: auto 0 0 !important;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 24px 24px 0 0;
+    box-shadow: var(--opt-glass-shadow);
+    overscroll-behavior: contain;
+  }
+  .quick-group:popover-open {
+    max-height: 70dvh !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    overflow: auto;
+  }
+  .quick-group::backdrop {
+    background: rgb(14 27 48 / 0.26);
+  }
+  .model-studio .group-options button,
+  .quick-group .group-options button {
+    min-height: 46px;
+  }
+  .chat-main .compose-base {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  [data-keyboard] .app-shell {
+    height: var(--keyboard-height);
+    --dock-space: 0px;
+  }
+  [data-keyboard] .mobile-dock {
+    display: none;
+  }
+  [data-keyboard] .compose-base {
+    max-height: 80%;
+    overflow: auto;
+    padding-bottom: 5px;
+  }
+  .md-table table {
+    width: max-content;
+    min-width: 100%;
+  }
+  .md-table td,
+  .md-table th {
+    max-width: min(68vw, 420px);
+    overflow-wrap: anywhere;
+  }
+  .pro-review {
+    padding: 10px;
+    gap: 6px;
+  }
+}
+.quick-group:popover-open {
+  animation: opt-appear 170ms var(--opt-spring);
+}
+
+.canvas-timeline {
+  min-width: 0;
+  font-size: 13px;
+}
+.canvas-timeline summary {
+  cursor: pointer;
+  color: var(--muted);
+  min-height: 26px;
+  line-height: 1.8;
+}
+.canvas-timeline summary svg {
+  vertical-align: middle;
+  margin-inline-end: 6px;
+}
+.canvas-timeline > div {
+  max-height: min(26dvh, 180px);
+  overflow: auto;
+  padding: 5px 9px;
+  background: var(--inset);
+  border-radius: 12px;
+}
+.canvas-timeline > div > div {
+  gap: 6px;
+  padding: 4px 0;
+}
+.canvas-timeline button[aria-pressed] {
+  color: var(--text);
+  padding: 7px 9px;
+  text-align: left;
+  border-radius: 8px;
+}
+.canvas-timeline button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--action);
+}
+.canvas-timeline time {
+  font-size: 12px;
+  margin-inline-start: 9px;
+}

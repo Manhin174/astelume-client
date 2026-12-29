@@ -1,0 +1,163 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      use_signpath:
+        description: Request SignPath approval when signing is enabled (select a release tag)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+  DOWNLOAD_BASE: https://github.com/Manhin174/astelume-client/releases/download/${{ github.ref_name }}/
+  RELEASE_URL: https://github.com/Manhin174/astelume-client/releases/tag/${{ github.ref_name }}
+
+jobs:
+  build-windows:
+    if: github.repository == 'Manhin174/astelume-client' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+      sign: ${{ vars.SIGNPATH_ENABLED == 'true' && (github.event_name == 'push' || inputs.use_signpath) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Match the tag to the checked-out version
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$' -or $env:GITHUB_REF_NAME -cne "v$version") {
+            throw 'Expected a stable release tag matching package.json'
+          }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: cargo test --manifest-path apps/tauri-app/src-tauri/Cargo.toml --locked
+      - run: npm run tauri -w @astelume/tauri-app -- build --bundles nsis -- --locked
+      - run: cargo build --manifest-path apps/tauri-app/src-tauri/Cargo.toml --locked --release --bin remote-host
+      - name: Collect the x64 loader from the locked WebView2 dependency
+        run: |
+          $loader = @(Get-ChildItem target/release/build -Recurse -File -Filter WebView2Loader.dll |
+            Where-Object FullName -Like '*\webview2-com-sys*\out\x64\WebView2Loader.dll')
+          if ($loader.Count -ne 1) { throw 'Expected one x64 WebView2 loader' }
+          Copy-Item -LiteralPath $loader[0].FullName -Destination target/release/WebView2Loader.dll
+      - run: node scripts/stage-windows.mjs
+      # Preserve bundle/nsis under the common release directory. The SignPath
+      # ZIP configuration must pass the upstream DLL through without signing it.
+      - uses: actions/upload-artifact@v7
+        id: unsigned
+        with:
+          name: windows-unsigned-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/nsis/Astelume_*_x64-setup.exe
+            target/release/astelume.exe
+            target/release/remote-host.exe
+            target/release/WebView2Loader.dll
+
+  sign-windows:
+    needs: build-windows
+    if: needs.build-windows.outputs.sign == 'true'
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.signed.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build-windows.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: target/release
+      - name: Require valid Authenticode signatures on all three executables
+        run: |
+          $files = @(Get-ChildItem target/release -File -Recurse -Filter *.exe)
+          if ($files.Count -ne 3) { throw 'Unexpected signed artifact contents' }
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+            if ($signature.Status -ne 'Valid') { throw "Invalid signature on $file" }
+          }
+      - run: node scripts/stage-windows.mjs --signed --download-base "$env:DOWNLOAD_BASE" --release-url "$env:RELEASE_URL"
+      - uses: actions/upload-artifact@v7
+        id: signed
+        with:
+          name: windows-signed-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: target/release/
+
+  publish-release:
+    needs: [build-windows, sign-windows]
+    # Only an intentional skip may publish unsigned. Never downgrade on a signing failure.
+    if: >-
+      !cancelled() && needs.build-windows.result == 'success' &&
+      ((needs.build-windows.outputs.sign == 'true' && needs.sign-windows.result == 'success') ||
+       (needs.build-windows.outputs.sign == 'false' && needs.sign-windows.result == 'skipped'))
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.sign-windows.outputs.artifact-id || needs.build-windows.outputs.artifact-id }}
+          merge-multiple: true
+          path: target/release
+      - name: Assemble packages, SHA256SUMS.txt, release.json and index.html from final bytes
+        env:
+          SIGNED: ${{ needs.build-windows.outputs.sign }}
+        run: |
+          $params = @('--download-base', $env:DOWNLOAD_BASE, '--release-url', $env:RELEASE_URL,
+                      '--published-at', [DateTime]::UtcNow.ToString('o'))
+          if ($env:SIGNED -eq 'true') { $params += '--signed' }
+          node scripts/stage-windows.mjs @params
+          if ($LASTEXITCODE) { throw 'Packaging failed' }
+          node scripts/stage-windows.mjs --verify @params
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          body: |
+            Windows x64 · ${{ needs.build-windows.outputs.sign == 'true' && 'Signed by SignPath Foundation' || 'Unsigned' }}
+            [Code signing policy](https://github.com/Manhin174/astelume-client/blob/${{ github.ref_name }}/CODE_SIGNING_POLICY.md)
+          files: |
+            .work/release-${{ github.ref_name }}/downloads/Astelume_*_x64-setup.exe
+            .work/release-${{ github.ref_name }}/downloads/astelume-*-windows-x64-portable.zip
+            .work/release-${{ github.ref_name }}/downloads/astelume-remote-host-*-windows-x64.zip
+            .work/release-${{ github.ref_name }}/downloads/SHA256SUMS.txt
+            .work/release-${{ github.ref_name }}/downloads/release.json
+            .work/release-${{ github.ref_name }}/downloads/index.html

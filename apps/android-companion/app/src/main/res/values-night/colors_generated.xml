@@ -1,0 +1,24 @@
+<resources>
+    <color name="opt_canvas">#0E121B</color>
+    <color name="opt_ceramic">#161C29</color>
+    <color name="opt_inset">#1F2738</color>
+    <color name="opt_ink">#F1F5FC</color>
+    <color name="opt_muted">#A8B4C9</color>
+    <color name="opt_border">#293347</color>
+    <color name="opt_action">#74ACFF</color>
+    <color name="opt_action_ink">#0B1A33</color>
+    <color name="opt_action_container">#162C4D</color>
+    <color name="opt_action_container_ink">#DCEAFF</color>
+    <color name="opt_measure">#4FD1C5</color>
+    <color name="opt_measure_ink">#082424</color>
+    <color name="opt_measure_container">#123336</color>
+    <color name="opt_measure_container_ink">#CCFBF1</color>
+    <color name="opt_hint">#F6B756</color>
+    <color name="opt_hint_ink">#2B1803</color>
+    <color name="opt_hint_container">#38260E</color>
+    <color name="opt_hint_container_ink">#FEF3C7</color>
+    <color name="opt_error">#FFB3B3</color>
+    <color name="opt_error_container">#49232E</color>
+    <color name="opt_glass">#A8161C29</color>
+    <color name="opt_rim">#3DFFFFFF</color>
+</resources>

@@ -1,0 +1,76 @@
+.print-sheet {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+  html:has(.print-sheet),
+  body:has(.print-sheet) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #161c29 !important;
+    color-scheme: light;
+  }
+  body:has(.print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    display: block;
+    overflow-wrap: anywhere;
+    color: #161c29;
+    font:
+      11pt/1.7 'Geist',
+      sans-serif;
+  }
+  .print-sheet h1,
+  .print-sheet h2,
+  .print-sheet h3 {
+    break-after: avoid;
+    margin: 1em 0 0.4em;
+  }
+  .print-sheet h1 {
+    font:
+      600 21pt/1.3 'Lora',
+      serif;
+  }
+  .print-sheet section > h2:first-child {
+    color: #1e63d5;
+    border-top: 1px solid #c8d2e3;
+    padding-top: 12pt;
+    font-size: 12pt;
+  }
+  .print-sheet p {
+    orphans: 3;
+    widows: 3;
+    white-space: pre-line;
+  }
+  .print-sheet pre,
+  .print-sheet code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font:
+      9pt/1.5 'Geist Mono',
+      monospace;
+  }
+  .print-sheet pre {
+    padding: 9pt;
+    border: 1px solid #c8d2e3;
+    border-radius: 6pt;
+  }
+  .print-sheet table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .print-sheet th,
+  .print-sheet td {
+    border: 1px solid #c8d2e3;
+    padding: 4pt;
+  }
+  .print-sheet tr {
+    break-inside: avoid;
+  }
+}

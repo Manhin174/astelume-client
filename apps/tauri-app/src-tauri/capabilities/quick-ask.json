@@ -1,0 +1,13 @@
+{
+  "identifier": "quick-ask",
+  "windows": [
+    "quick-ask"
+  ],
+  "description": "One question, cancel, save and switch back to main only",
+  "permissions": [
+    "allow-astelume-quick-status",
+    "allow-astelume-quick-stream",
+    "allow-astelume-quick-cancel",
+    "allow-astelume-quick-transfer"
+  ]
+}

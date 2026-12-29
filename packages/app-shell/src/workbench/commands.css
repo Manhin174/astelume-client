@@ -1,0 +1,86 @@
+.opt-dialog.dialog-modal:has(.command-menu) {
+  width: min(620px, calc(100vw - 28px));
+  margin-block-start: min(14dvh, 120px);
+}
+.opt-dialog:has(.command-menu) .dialog-body {
+  padding-top: 0;
+}
+.command-menu {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.command-input {
+  border: 1px solid var(--line);
+  background: var(--inset);
+  border-radius: 14px;
+  padding: 0 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.command-input:focus-within {
+  border-color: var(--action);
+}
+.command-input input {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  outline: 0;
+  height: 48px;
+}
+.command-list {
+  overflow: auto;
+  max-height: min(45dvh, 386px);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.command-list [role='option'] {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 10px;
+  min-height: 44px;
+}
+.command-list [aria-selected='true'] {
+  background: var(--tint);
+  color: var(--tint-ink);
+}
+.command-list span,
+.command-list small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.command-list span {
+  flex: 1;
+  font-weight: 550;
+}
+.command-list small {
+  max-width: 38%;
+  color: var(--muted);
+}
+.command-list [aria-selected='true'] small {
+  color: inherit;
+}
+.command-hints {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.command-hints span {
+  flex: 1;
+}
+.command-hints kbd {
+  margin-inline-start: 8px;
+}
